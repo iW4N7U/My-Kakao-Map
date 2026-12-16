@@ -15,6 +15,18 @@
     display: flex; flex-direction: column; z-index: 10;
   }
 
+  .share-banner {
+    display: none; padding: 10px 14px; background: #eff6ff; border-bottom: 1px solid #bfdbfe;
+    font-size: 12px; color: #1e40af; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .share-banner.open { display: flex; }
+  .share-banner-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn-xs {
+    border: none; border-radius: 6px; padding: 5px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .btn-xs.primary { background: #2563eb; color: #fff; }
+  .btn-xs.ghost { background: #fff; color: #1e40af; border: 1px solid #93c5fd; }
+
   .panel-bar {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     padding: 11px 14px; border-bottom: 1px solid #e5e7eb; background: #fff; cursor: pointer;
@@ -24,6 +36,11 @@
   .panel-count {
     font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
     background: #fef3c7; color: #b45309;
+  }
+  .panel-bar-right { display: flex; align-items: center; gap: 6px; }
+  .panel-share-btn {
+    border: 1px solid #93c5fd; background: #eff6ff; color: #1d4ed8; border-radius: 8px;
+    padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
   .panel-toggle {
     border: 1px solid #d1d5db; background: #f9fafb; color: #374151; border-radius: 8px;
@@ -63,6 +80,9 @@
   }
   .marker-item:hover { border-color: #f59e0b; background: #fffbeb; }
   .marker-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .marker-check {
+    width: 16px; height: 16px; accent-color: #2563eb; flex-shrink: 0; cursor: pointer;
+  }
   .marker-name { font-weight: 700; font-size: 14px; flex: 1; min-width: 0; word-break: break-all; }
   .marker-actions { display: flex; gap: 4px; flex-shrink: 0; }
   .marker-edit {
@@ -152,12 +172,23 @@
 </div>
 <div class="layout">
   <aside class="sidebar">
+    <div class="share-banner" id="shareBanner">
+      <span id="shareBannerText">🔗 공유된 지도를 보고 있습니다.</span>
+      <div class="share-banner-btns">
+        <button type="button" class="btn-xs primary" id="importSharedBtn">내 지도에 저장</button>
+        <button type="button" class="btn-xs ghost" id="exitSharedBtn">내 지도</button>
+      </div>
+    </div>
+
     <div class="panel-bar" id="panelBar">
       <div class="panel-bar-title">
         <span>📍 마커 목록</span>
         <span class="panel-count" id="markerCount">0</span>
       </div>
-      <button type="button" class="panel-toggle" id="toolsToggleBtn">검색 · 도구 ▼</button>
+      <div class="panel-bar-right">
+        <button type="button" class="panel-share-btn" id="shareLinkBtn">🔗 공유</button>
+        <button type="button" class="panel-toggle" id="toolsToggleBtn">도구 ▼</button>
+      </div>
     </div>
 
     <div class="tools-drawer" id="toolsDrawer">
@@ -215,20 +246,102 @@
 <script>
 const STORAGE_KEY = "my_kakao_map_markers_v1";
 let saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+let viewMarkers = saved;
+let isSharedView = false;
 let kakaoMarkers = [];
 let myLocOverlay = null;
 let roadviewMode = false;
 let editingId = null;
 let map, ps, geocoder, infowindow, roadview, rvClient;
 
+// URL UTF-8 Base64URL 인코딩/디코딩
+function encodeShareData(items) {
+  const minimal = items.map(x => ({ t: x.title, m: x.memo || "", a: x.lat, o: x.lng }));
+  const bytes = new TextEncoder().encode(JSON.stringify(minimal));
+  let bin = "";
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function decodeShareData(hashStr) {
+  const b64 = hashStr.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const parsed = JSON.parse(new TextDecoder().decode(bytes));
+  return parsed.map((x, idx) => ({
+    id: Date.now() + idx,
+    title: x.t || x.title || "장소",
+    memo: x.m || x.memo || "",
+    lat: Number(x.a ?? x.lat),
+    lng: Number(x.o ?? x.lng),
+    share: true
+  }));
+}
+
 // 도구 패널 토글 (기본 접힘)
 const toolsDrawer = document.getElementById("toolsDrawer");
 const toolsToggleBtn = document.getElementById("toolsToggleBtn");
-document.getElementById("panelBar").addEventListener("click", () => {
+document.getElementById("panelBar").addEventListener("click", (e) => {
+  if (e.target.id === "shareLinkBtn") return;
   const open = toolsDrawer.classList.toggle("open");
   toolsToggleBtn.classList.toggle("open", open);
-  toolsToggleBtn.textContent = open ? "검색 · 도구 ▲" : "검색 · 도구 ▼";
+  toolsToggleBtn.textContent = open ? "도구 ▲" : "도구 ▼";
 });
+
+async function initDataAndRender() {
+  const hash = window.location.hash || "";
+  const params = new URLSearchParams(window.location.search);
+  const listParam = params.get("list");
+
+  if (hash.startsWith("#s=")) {
+    try {
+      viewMarkers = decodeShareData(hash.slice(3));
+      isSharedView = true;
+      document.getElementById("shareBanner").classList.add("open");
+      document.getElementById("shareBannerText").textContent = `🔗 공유된 지도 (${viewMarkers.length}개)`;
+      document.getElementById("shareLinkBtn").style.display = "none";
+      renderAll(true);
+      return;
+    } catch (_) {}
+  }
+
+  if (listParam && /^[a-zA-Z0-9_-]+$/.test(listParam)) {
+    try {
+      const r = await fetch(`./lists/${listParam}.json`);
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data)) {
+          viewMarkers = data;
+          isSharedView = true;
+          document.getElementById("shareBanner").classList.add("open");
+          document.getElementById("shareBannerText").textContent = `🔗 공유 지도 (${listParam} · ${viewMarkers.length}개)`;
+          document.getElementById("shareLinkBtn").style.display = "none";
+          renderAll(true);
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 기본 개인 모드
+  viewMarkers = saved;
+  try {
+    const r = await fetch("./markers.json");
+    if (r.ok) {
+      const shared = await r.json();
+      if (Array.isArray(shared) && shared.length) {
+        const existingKeys = new Set(saved.map(x => x.title + "|" + x.lat + "|" + x.lng));
+        shared.forEach(item => {
+          const key = item.title + "|" + item.lat + "|" + item.lng;
+          if (!existingKeys.has(key)) saved.push(item);
+        });
+        saveStore();
+      }
+    }
+  } catch (_) {}
+  renderAll(true);
+}
 
 if (typeof kakao === "undefined" || !kakao.maps) {
   document.getElementById("warnBanner").style.display = "block";
@@ -249,6 +362,7 @@ if (typeof kakao === "undefined" || !kakao.maps) {
       openRoadview(latlng.getLat(), latlng.getLng(), "선택한 위치 로드뷰");
       return;
     }
+    if (isSharedView) return;
     const title = prompt("마커 이름을 입력하세요:", "새 장소");
     if (!title) return;
     const memo = prompt("메모 (선택):", "") || "";
@@ -257,25 +371,46 @@ if (typeof kakao === "undefined" || !kakao.maps) {
       title: title.trim(),
       memo: memo.trim(),
       lat: Number(latlng.getLat().toFixed(6)),
-      lng: Number(latlng.getLng().toFixed(6))
+      lng: Number(latlng.getLng().toFixed(6)),
+      share: true
     });
   });
 
-  fetch("./markers.json")
-    .then(r => r.ok ? r.json() : null)
-    .then(shared => {
-      if (Array.isArray(shared) && shared.length) {
-        const existingKeys = new Set(saved.map(x => x.title + "|" + x.lat + "|" + x.lng));
-        shared.forEach(item => {
-          const key = item.title + "|" + item.lat + "|" + item.lng;
-          if (!existingKeys.has(key)) saved.push(item);
-        });
-        saveStore();
-      }
-    })
-    .catch(() => {})
-    .finally(() => renderAll(true));
+  initDataAndRender();
 }
+
+document.getElementById("importSharedBtn").addEventListener("click", () => {
+  const existingKeys = new Set(saved.map(x => x.title + "|" + x.lat + "|" + x.lng));
+  let added = 0;
+  viewMarkers.forEach((item, idx) => {
+    const key = item.title + "|" + item.lat + "|" + item.lng;
+    if (!existingKeys.has(key)) {
+      saved.unshift({ ...item, id: Date.now() + idx, share: true });
+      added++;
+    }
+  });
+  saveStore();
+  alert(`내 지도에 ${added}개 마커를 저장했습니다.`);
+});
+
+document.getElementById("exitSharedBtn").addEventListener("click", () => {
+  window.location.href = window.location.pathname;
+});
+
+document.getElementById("shareLinkBtn").addEventListener("click", async () => {
+  const targets = saved.filter(x => x.share !== false);
+  if (!targets.length) {
+    alert("공유할 마커를 하나 이상 체크해 주세요.");
+    return;
+  }
+  const url = window.location.origin + window.location.pathname + "#s=" + encodeShareData(targets);
+  try {
+    await navigator.clipboard.writeText(url);
+    alert(`체크된 ${targets.length}개 마커의 공유 링크를 복사했어요!\n카톡 등에 붙여넣어 보내시면 상대방도 똑같이 볼 수 있습니다.`);
+  } catch (_) {
+    prompt("아래 공유 링크를 복사하세요:", url);
+  }
+});
 
 function toggleRoadviewMode() {
   if (!map) return;
@@ -375,6 +510,7 @@ function saveStore() {
 function addSavedMarker(item) {
   saved.unshift(item);
   saveStore();
+  viewMarkers = saved;
   renderAll(false);
   map.panTo(new kakao.maps.LatLng(item.lat, item.lng));
 }
@@ -382,17 +518,17 @@ function addSavedMarker(item) {
 function renderAll(fitBounds) {
   kakaoMarkers.forEach(m => m.setMap(null));
   kakaoMarkers = [];
-  document.getElementById("markerCount").textContent = saved.length;
+  document.getElementById("markerCount").textContent = viewMarkers.length;
 
   const listEl = document.getElementById("markerList");
-  if (!saved.length) {
-    listEl.innerHTML = '<div class="empty">저장된 마커가 없습니다.<br>위 <b>검색 · 도구</b>를 눌러 검색하거나 엑셀을 올려 보세요.</div>';
+  if (!viewMarkers.length) {
+    listEl.innerHTML = '<div class="empty">저장된 마커가 없습니다.<br>위 <b>도구 ▼</b>를 눌러 검색하거나 엑셀을 올려 보세요.</div>';
     return;
   }
 
   const bounds = new kakao.maps.LatLngBounds();
   listEl.innerHTML = "";
-  saved.forEach(item => {
+  viewMarkers.forEach(item => {
     const pos = new kakao.maps.LatLng(item.lat, item.lng);
     bounds.extend(pos);
     const marker = new kakao.maps.Marker({ map, position: pos, title: item.title });
@@ -402,7 +538,7 @@ function renderAll(fitBounds) {
         '<strong>' + escapeHtml(item.title) + '</strong>' +
         (item.memo ? '<div style="color:#4b5563;margin-top:2px;white-space:pre-wrap;">' + escapeHtml(item.memo) + '</div>' : '') +
         '<div style="margin-top:6px;display:flex;gap:4px;">' +
-        '<button onclick="openEditModal(' + item.id + ')" style="border:none;background:#e5e7eb;color:#111827;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;">수정</button>' +
+        (!isSharedView ? '<button onclick="openEditModal(' + item.id + ')" style="border:none;background:#e5e7eb;color:#111827;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;">수정</button>' : '') +
         '<button onclick="openRoadview(' + item.lat + ',' + item.lng + ',\'' + escapeHtml(item.title).replace(/'/g, "") + '\')" style="border:none;background:#1d4ed8;color:#fff;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;">로드뷰</button>' +
         '</div></div>'
       );
@@ -413,32 +549,45 @@ function renderAll(fitBounds) {
     const div = document.createElement("div");
     div.className = "marker-item";
     div.innerHTML =
-      '<div class="marker-top"><span class="marker-name">' + escapeHtml(item.title) + '</span>' +
-      '<div class="marker-actions"><button class="marker-edit">수정</button><button class="marker-rv">로드뷰</button><button class="marker-del">삭제</button></div></div>' +
+      '<div class="marker-top">' +
+      (!isSharedView ? '<input type="checkbox" class="marker-check" title="공유 포함"' + (item.share !== false ? ' checked' : '') + '>' : '') +
+      '<span class="marker-name">' + escapeHtml(item.title) + '</span>' +
+      '<div class="marker-actions">' +
+      (!isSharedView ? '<button class="marker-edit">수정</button>' : '') +
+      '<button class="marker-rv">로드뷰</button>' +
+      (!isSharedView ? '<button class="marker-del">삭제</button>' : '') +
+      '</div></div>' +
       (item.memo ? '<div class="marker-memo">' + escapeHtml(item.memo) + '</div>' : '') +
       '<div class="marker-coord">' + item.lat + ', ' + item.lng + '</div>';
     div.addEventListener("click", (e) => {
-      if (e.target.closest(".marker-actions")) return;
+      if (e.target.closest(".marker-actions") || e.target.classList.contains("marker-check")) return;
       map.setLevel(3);
       map.panTo(pos);
       kakao.maps.event.trigger(marker, "click");
     });
-    div.querySelector(".marker-edit").addEventListener("click", () => {
-      openEditModal(item.id);
-    });
+    if (!isSharedView) {
+      div.querySelector(".marker-check").addEventListener("change", (e) => {
+        item.share = e.target.checked;
+        saveStore();
+      });
+      div.querySelector(".marker-edit").addEventListener("click", () => {
+        openEditModal(item.id);
+      });
+      div.querySelector(".marker-del").addEventListener("click", () => {
+        saved = saved.filter(x => x.id !== item.id);
+        viewMarkers = saved;
+        saveStore();
+        infowindow.close();
+        renderAll(false);
+      });
+    }
     div.querySelector(".marker-rv").addEventListener("click", () => {
       openRoadview(item.lat, item.lng, item.title);
-    });
-    div.querySelector(".marker-del").addEventListener("click", () => {
-      saved = saved.filter(x => x.id !== item.id);
-      saveStore();
-      infowindow.close();
-      renderAll(false);
     });
     listEl.appendChild(div);
   });
 
-  if (fitBounds && saved.length > 0 && map) {
+  if (fitBounds && viewMarkers.length > 0 && map) {
     map.setBounds(bounds);
   }
 }
@@ -528,7 +677,8 @@ document.getElementById("excelInput").addEventListener("change", async function(
           title: t.title,
           memo: t.memo ? `${t.memo} (${t.addr})` : t.addr,
           lat: coord.lat,
-          lng: coord.lng
+          lng: coord.lng,
+          share: true
         });
         okCount++;
       } else {
@@ -538,6 +688,7 @@ document.getElementById("excelInput").addEventListener("change", async function(
     }
 
     saveStore();
+    viewMarkers = saved;
     renderAll(true);
     statusEl.textContent = `완료: ${okCount}건 추가됨` + (failed.length ? ` · 실패 ${failed.length}건` : "");
     if (failed.length) {
@@ -590,7 +741,8 @@ function doSearch() {
         title: top.place_name,
         memo: top.road_address_name || top.address_name || "",
         lat,
-        lng
+        lng,
+        share: true
       });
     }
   });
@@ -608,6 +760,7 @@ document.getElementById("clearBtn").addEventListener("click", () => {
   if (!saved.length) return;
   if (confirm("저장된 마커를 모두 삭제할까요?")) {
     saved = [];
+    viewMarkers = saved;
     saveStore();
     renderAll(false);
   }
