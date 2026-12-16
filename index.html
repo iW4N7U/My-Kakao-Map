@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나만의 카카오 지도</title>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=bfd8d10f88b2224a31e7145a666634af&libraries=services"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; }
+  .layout { display: flex; height: 100%; }
+  .sidebar {
+    width: 340px; max-width: 100%; background: #ffffff; border-right: 1px solid #e5e7eb;
+    display: flex; flex-direction: column; z-index: 10;
+  }
+  .sb-head { padding: 16px; border-bottom: 1px solid #e5e7eb; }
+  .sb-head h1 { margin: 0 0 4px; font-size: 18px; font-weight: 800; }
+  .sb-head p { margin: 0; font-size: 12px; color: #6b7280; }
+  .search-box { display: flex; gap: 6px; margin-top: 12px; }
+  .search-box input {
+    flex: 1; padding: 9px 11px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px;
+  }
+  .search-box button {
+    padding: 9px 13px; border: none; border-radius: 8px; background: #fee500; color: #191919;
+    font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  .sb-tools { display: flex; gap: 6px; margin-top: 8px; }
+  .btn-sm {
+    flex: 1; padding: 7px 8px; border: 1px solid #d1d5db; border-radius: 7px; background: #f9fafb;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .marker-list { flex: 1; overflow-y: auto; padding: 10px 14px; }
+  .marker-item {
+    border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
+    cursor: pointer; background: #fff;
+  }
+  .marker-item:hover { border-color: #f59e0b; background: #fffbeb; }
+  .marker-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .marker-name { font-weight: 700; font-size: 14px; }
+  .marker-del {
+    border: none; background: #fee2e2; color: #b91c1c; border-radius: 6px;
+    padding: 3px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .marker-memo { font-size: 12px; color: #4b5563; margin-top: 4px; }
+  .marker-coord { font-size: 11px; color: #9ca3af; margin-top: 4px; font-family: monospace; }
+  .empty { text-align: center; color: #9ca3af; font-size: 13px; margin-top: 32px; line-height: 1.6; }
+  #map { flex: 1; height: 100%; }
+  .warn-banner {
+    display: none; padding: 14px 16px; background: #fef2f2; color: #991b1b; font-size: 13px;
+    border-bottom: 1px solid #fecaca; line-height: 1.5;
+  }
+  @media (max-width: 720px) {
+    .layout { flex-direction: column-reverse; }
+    .sidebar { width: 100%; height: 45%; border-right: none; border-top: 1px solid #e5e7eb; }
+    #map { height: 55%; }
+  }
+</style>
+</head>
+<body>
+<div class="warn-banner" id="warnBanner">
+  <strong>카카오맵 SDK를 불러오지 못했습니다.</strong><br>
+  파일을 직접(<code>file://</code>) 열면 카카오 보안 정책상 지도가 뜨지 않습니다. 터미널에서 <code>python3 -m http.server 8000</code> 실행 후 <code>http://localhost:8000/kakao-my-map.html</code>로 열어주세요.
+</div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sb-head">
+      <h1>📍 나만의 카카오 지도</h1>
+      <p>지도를 클릭하거나 장소를 검색해 마커를 추가하세요.</p>
+      <div class="search-box">
+        <input id="kw" type="text" placeholder="장소 또는 주소 검색 (예: 수원역)">
+        <button id="searchBtn">검색</button>
+      </div>
+      <div class="sb-tools">
+        <button class="btn-sm" id="exportBtn">JSON 내보내기</button>
+        <button class="btn-sm" id="clearBtn">전체 삭제</button>
+      </div>
+    </div>
+    <div class="marker-list" id="markerList"></div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script>
+const STORAGE_KEY = "my_kakao_map_markers_v1";
+let saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+let kakaoMarkers = [];
+let map, ps, infowindow;
+
+if (typeof kakao === "undefined" || !kakao.maps) {
+  document.getElementById("warnBanner").style.display = "block";
+} else {
+  const container = document.getElementById("map");
+  map = new kakao.maps.Map(container, {
+    center: new kakao.maps.LatLng(37.2736, 127.0228),
+    level: 4
+  });
+  ps = new kakao.maps.services.Places();
+  infowindow = new kakao.maps.InfoWindow({ zIndex: 1 });
+
+  kakao.maps.event.addListener(map, "click", function(mouseEvent) {
+    const latlng = mouseEvent.latLng;
+    const title = prompt("마커 이름을 입력하세요:", "새 장소");
+    if (!title) return;
+    const memo = prompt("메모 (선택):", "") || "";
+    addSavedMarker({
+      id: Date.now(),
+      title: title.trim(),
+      memo: memo.trim(),
+      lat: Number(latlng.getLat().toFixed(6)),
+      lng: Number(latlng.getLng().toFixed(6))
+    });
+  });
+
+  renderAll();
+}
+
+function saveStore() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+}
+
+function addSavedMarker(item) {
+  saved.unshift(item);
+  saveStore();
+  renderAll();
+  map.panTo(new kakao.maps.LatLng(item.lat, item.lng));
+}
+
+function renderAll() {
+  kakaoMarkers.forEach(m => m.setMap(null));
+  kakaoMarkers = [];
+
+  const listEl = document.getElementById("markerList");
+  if (!saved.length) {
+    listEl.innerHTML = '<div class="empty">저장된 마커가 없습니다.<br>지도를 클릭하거나 위에서 검색해 보세요.</div>';
+    return;
+  }
+
+  listEl.innerHTML = "";
+  saved.forEach(item => {
+    const pos = new kakao.maps.LatLng(item.lat, item.lng);
+    const marker = new kakao.maps.Marker({ map, position: pos, title: item.title });
+    kakao.maps.event.addListener(marker, "click", () => {
+      infowindow.setContent(
+        '<div style="padding:6px 10px;font-size:13px;"><strong>' + escapeHtml(item.title) + '</strong>' +
+        (item.memo ? '<div style="color:#4b5563;margin-top:2px;">' + escapeHtml(item.memo) + '</div>' : '') + '</div>'
+      );
+      infowindow.open(map, marker);
+    });
+    kakaoMarkers.push(marker);
+
+    const div = document.createElement("div");
+    div.className = "marker-item";
+    div.innerHTML =
+      '<div class="marker-top"><span class="marker-name">' + escapeHtml(item.title) + '</span>' +
+      '<button class="marker-del">삭제</button></div>' +
+      (item.memo ? '<div class="marker-memo">' + escapeHtml(item.memo) + '</div>' : '') +
+      '<div class="marker-coord">' + item.lat + ', ' + item.lng + '</div>';
+    div.addEventListener("click", (e) => {
+      if (e.target.classList.contains("marker-del")) return;
+      map.setLevel(3);
+      map.panTo(pos);
+      kakao.maps.event.trigger(marker, "click");
+    });
+    div.querySelector(".marker-del").addEventListener("click", () => {
+      saved = saved.filter(x => x.id !== item.id);
+      saveStore();
+      infowindow.close();
+      renderAll();
+    });
+    listEl.appendChild(div);
+  });
+}
+
+document.getElementById("searchBtn").addEventListener("click", doSearch);
+document.getElementById("kw").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+
+function doSearch() {
+  const kw = document.getElementById("kw").value.trim();
+  if (!kw || !ps) return;
+  ps.keywordSearch(kw, (data, status) => {
+    if (status !== kakao.maps.services.Status.OK || !data.length) {
+      alert("검색 결과가 없습니다.");
+      return;
+    }
+    const top = data[0];
+    const lat = Number(Number(top.y).toFixed(6));
+    const lng = Number(Number(top.x).toFixed(6));
+    map.setLevel(3);
+    map.panTo(new kakao.maps.LatLng(lat, lng));
+    if (confirm(top.place_name + " (" + (top.road_address_name || top.address_name) + ") 위치에 마커를 저장할까요?")) {
+      addSavedMarker({
+        id: Date.now(),
+        title: top.place_name,
+        memo: top.road_address_name || top.address_name || "",
+        lat,
+        lng
+      });
+    }
+  });
+}
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(saved, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "my-kakao-markers.json";
+  a.click();
+});
+
+document.getElementById("clearBtn").addEventListener("click", () => {
+  if (!saved.length) return;
+  if (confirm("저장된 마커를 모두 삭제할까요?")) {
+    saved = [];
+    saveStore();
+    renderAll();
+  }
+});
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+</script>
+</body>
+</html>
