@@ -131,7 +131,7 @@
   }
   .map-fab.active { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
 
-  .rv-modal, .edit-modal {
+  .rv-modal, .edit-modal, .lock-modal {
     display: none; position: fixed; inset: 0; z-index: 100;
   }
   .rv-modal { background: #000; flex-direction: column; }
@@ -146,15 +146,18 @@
   }
   #roadview { flex: 1; width: 100%; }
 
-  .edit-modal {
-    background: rgba(15, 23, 42, 0.5); align-items: center; justify-content: center; padding: 16px;
+  .edit-modal, .lock-modal {
+    background: rgba(15, 23, 42, 0.68); align-items: center; justify-content: center; padding: 16px;
+    backdrop-filter: blur(4px);
   }
-  .edit-modal.open { display: flex; }
+  .edit-modal.open, .lock-modal.open { display: flex; }
   .edit-box {
-    width: 100%; max-width: 360px; background: #fff; border-radius: 14px; padding: 16px;
+    width: 100%; max-width: 360px; background: #fff; border-radius: 14px; padding: 18px;
     box-shadow: 0 10px 30px rgba(0,0,0,0.25);
   }
-  .edit-box h2 { margin: 0 0 12px; font-size: 16px; font-weight: 800; }
+  .edit-box h2 { margin: 0 0 8px; font-size: 16px; font-weight: 800; }
+  .lock-desc { margin: 0 0 12px; font-size: 13px; color: #4b5563; line-height: 1.5; }
+  .lock-err { display: none; margin: -4px 0 10px; font-size: 12px; color: #dc2626; font-weight: 600; }
   .edit-label { display: block; font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 4px; }
   .edit-input, .edit-textarea {
     width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
@@ -267,6 +270,18 @@
   </div>
 </div>
 
+<div class="lock-modal" id="lockModal">
+  <div class="edit-box">
+    <h2>🔒 암호 입력</h2>
+    <p class="lock-desc">이 공유 지도는 암호로 보호되어 있습니다. 지정된 암호를 입력하면 마커가 열립니다.</p>
+    <input class="edit-input" id="lockPassInput" type="password" placeholder="암호를 입력하세요" autocomplete="off">
+    <div class="lock-err" id="lockErr">암호가 올바르지 않습니다. 다시 확인해 주세요.</div>
+    <div class="edit-btns">
+      <button type="button" class="edit-save" id="lockSubmitBtn">열기</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const STORAGE_KEY = "my_kakao_map_markers_v1";
 let saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -302,6 +317,74 @@ function decodeShareData(hashStr) {
   }));
 }
 
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function decryptEncryptedList(payload, password) {
+  const keyMaterial = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: b64ToBytes(payload.salt), iterations: payload.iterations || 100000, hash: "SHA-256" },
+    keyMaterial,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+  const plainBuf = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: b64ToBytes(payload.iv) },
+    key,
+    b64ToBytes(payload.data)
+  );
+  return JSON.parse(new TextDecoder().decode(plainBuf));
+}
+
+function askPasswordAndDecrypt(payload, listParam) {
+  return new Promise(resolve => {
+    const modal = document.getElementById("lockModal");
+    const input = document.getElementById("lockPassInput");
+    const errEl = document.getElementById("lockErr");
+    const btn = document.getElementById("lockSubmitBtn");
+
+    async function tryUnlock() {
+      const pw = input.value;
+      if (!pw) return;
+      try {
+        const decrypted = await decryptEncryptedList(payload, pw);
+        sessionStorage.setItem("map_pw_" + listParam, pw);
+        modal.classList.remove("open");
+        resolve(decrypted);
+      } catch (_) {
+        errEl.style.display = "block";
+        input.select();
+      }
+    }
+
+    const cachedPw = sessionStorage.getItem("map_pw_" + listParam);
+    if (cachedPw) {
+      decryptEncryptedList(payload, cachedPw).then(resolve).catch(() => {
+        sessionStorage.removeItem("map_pw_" + listParam);
+        modal.classList.add("open");
+        input.focus();
+      });
+    } else {
+      modal.classList.add("open");
+      input.focus();
+    }
+
+    btn.onclick = tryUnlock;
+    input.onkeydown = (e) => { if (e.key === "Enter") tryUnlock(); };
+  });
+}
+
 const toolsDrawer = document.getElementById("toolsDrawer");
 const toolsToggleBtn = document.getElementById("toolsToggleBtn");
 document.getElementById("panelBar").addEventListener("click", (e) => {
@@ -332,7 +415,10 @@ async function initDataAndRender() {
     try {
       const r = await fetch(`./lists/${listParam}.json`);
       if (r.ok) {
-        const data = await r.json();
+        let data = await r.json();
+        if (data && data.encrypted) {
+          data = await askPasswordAndDecrypt(data, listParam);
+        }
         if (Array.isArray(data)) {
           viewMarkers = data;
           isSharedView = true;
@@ -631,7 +717,6 @@ function geocodeOne(address) {
   });
 }
 
-// 텍스트 일괄 입력 (이름/주소/메모)
 document.getElementById("textBulkBtn").addEventListener("click", async () => {
   const raw = document.getElementById("textBulkInput").value.trim();
   const statusEl = document.getElementById("uploadStatus");
