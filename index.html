@@ -302,7 +302,8 @@ function encodeShareData(items) {
 }
 
 function decodeShareData(hashStr) {
-  const b64 = hashStr.replace(/-/g, "+").replace(/_/g, "/");
+  let b64 = hashStr.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -395,6 +396,10 @@ document.getElementById("panelBar").addEventListener("click", (e) => {
 });
 
 async function initDataAndRender() {
+  isSharedView = false;
+  document.getElementById("shareBanner").classList.remove("open");
+  document.getElementById("shareLinkBtn").style.display = "";
+
   const hash = window.location.hash || "";
   const params = new URLSearchParams(window.location.search);
   const listParam = params.get("list");
@@ -408,7 +413,9 @@ async function initDataAndRender() {
       document.getElementById("shareLinkBtn").style.display = "none";
       renderAll(true);
       return;
-    } catch (_) {}
+    } catch (err) {
+      alert("공유 링크를 읽는 중 오류가 발생했습니다: " + err.message);
+    }
   }
 
   if (listParam && /^[a-zA-Z0-9_-]+$/.test(listParam)) {
@@ -484,6 +491,7 @@ if (typeof kakao === "undefined" || !kakao.maps) {
   });
 
   initDataAndRender();
+  window.addEventListener("hashchange", initDataAndRender);
 }
 
 document.getElementById("importSharedBtn").addEventListener("click", () => {
