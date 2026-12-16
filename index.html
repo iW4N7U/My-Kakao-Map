@@ -50,6 +50,7 @@
 
   .tools-drawer {
     display: none; padding: 12px 14px; border-bottom: 1px solid #e5e7eb; background: #f9fafb;
+    max-height: 60vh; overflow-y: auto;
   }
   .tools-drawer.open { display: block; }
   .tools-hint { margin: 0 0 8px; font-size: 12px; color: #6b7280; }
@@ -61,7 +62,23 @@
     padding: 9px 13px; border: none; border-radius: 8px; background: #fee500; color: #191919;
     font-weight: 700; font-size: 13px; cursor: pointer;
   }
-  .sb-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+
+  .text-bulk-box {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed #d1d5db;
+  }
+  .text-bulk-label {
+    font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 5px; display: block;
+  }
+  .text-bulk-area {
+    width: 100%; min-height: 76px; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 12px; font-family: inherit; resize: vertical; background: #fff; line-height: 1.45;
+  }
+  .text-bulk-btn {
+    width: 100%; margin-top: 6px; padding: 8px 10px; border: none; border-radius: 8px;
+    background: #111827; color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+
+  .sb-tools { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 10px; }
   .btn-sm {
     padding: 8px 8px; border: 1px solid #d1d5db; border-radius: 7px; background: #fff;
     font-size: 12px; font-weight: 600; cursor: pointer; color: #111827; text-align: center;
@@ -197,6 +214,13 @@
         <input id="kw" type="text" placeholder="장소 또는 주소 검색 (예: 수원역)">
         <button id="searchBtn">검색</button>
       </div>
+
+      <div class="text-bulk-box">
+        <label class="text-bulk-label" for="textBulkInput">📝 텍스트로 마커 추가 (이름/주소/메모 · 여러 줄 가능)</label>
+        <textarea class="text-bulk-area" id="textBulkInput" placeholder="CU용인서천점/경기 용인시 기흥구 서그내로 21/DW&#10;수원시청/경기 수원시 팔달구 효원로 241/주차 가능"></textarea>
+        <button type="button" class="text-bulk-btn" id="textBulkBtn">텍스트 마커 추가하기</button>
+      </div>
+
       <div class="sb-tools">
         <button class="btn-sm" id="gpsBtn">📡 내 위치 (GPS)</button>
         <button class="btn-sm" id="rvModeBtn">🛣️ 로드뷰 모드</button>
@@ -254,7 +278,6 @@ let roadviewMode = false;
 let editingId = null;
 let map, ps, geocoder, infowindow, roadview, rvClient;
 
-// URL UTF-8 Base64URL 인코딩/디코딩
 function encodeShareData(items) {
   const minimal = items.map(x => ({ t: x.title, m: x.memo || "", a: x.lat, o: x.lng }));
   const bytes = new TextEncoder().encode(JSON.stringify(minimal));
@@ -279,7 +302,6 @@ function decodeShareData(hashStr) {
   }));
 }
 
-// 도구 패널 토글 (기본 접힘)
 const toolsDrawer = document.getElementById("toolsDrawer");
 const toolsToggleBtn = document.getElementById("toolsToggleBtn");
 document.getElementById("panelBar").addEventListener("click", (e) => {
@@ -324,7 +346,6 @@ async function initDataAndRender() {
     } catch (_) {}
   }
 
-  // 기본 개인 모드
   viewMarkers = saved;
   try {
     const r = await fetch("./markers.json");
@@ -522,7 +543,7 @@ function renderAll(fitBounds) {
 
   const listEl = document.getElementById("markerList");
   if (!viewMarkers.length) {
-    listEl.innerHTML = '<div class="empty">저장된 마커가 없습니다.<br>위 <b>도구 ▼</b>를 눌러 검색하거나 엑셀을 올려 보세요.</div>';
+    listEl.innerHTML = '<div class="empty">저장된 마커가 없습니다.<br>위 <b>도구 ▼</b>를 눌러 검색·텍스트 입력을 해 보세요.</div>';
     return;
   }
 
@@ -609,6 +630,65 @@ function geocodeOne(address) {
     });
   });
 }
+
+// 텍스트 일괄 입력 (이름/주소/메모)
+document.getElementById("textBulkBtn").addEventListener("click", async () => {
+  const raw = document.getElementById("textBulkInput").value.trim();
+  const statusEl = document.getElementById("uploadStatus");
+  if (!raw) {
+    alert("이름/주소/메모 형식으로 입력해 주세요.");
+    return;
+  }
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const targets = [];
+  for (const line of lines) {
+    const parts = line.includes("/") ? line.split("/") : line.split("\t");
+    if (parts.length < 2) continue;
+    const title = (parts[0] || "").trim();
+    const addr = (parts[1] || "").trim();
+    const memo = parts.slice(2).join("/").trim();
+    if (!addr) continue;
+    targets.push({ title: title || addr, addr, memo });
+  }
+  if (!targets.length) {
+    alert("형식을 확인해 주세요.\n예) CU용인서천점/경기 용인시 기흥구 서그내로 21/DW");
+    return;
+  }
+
+  statusEl.style.display = "block";
+  let okCount = 0;
+  const failed = [];
+  for (let i = 0; i < targets.length; i++) {
+    statusEl.textContent = `텍스트 좌표 변환 중... (${i + 1}/${targets.length})`;
+    const t = targets[i];
+    const coord = await geocodeOne(t.addr);
+    if (coord) {
+      saved.unshift({
+        id: Date.now() + i,
+        title: t.title,
+        memo: t.memo ? `${t.memo} (${t.addr})` : t.addr,
+        lat: coord.lat,
+        lng: coord.lng,
+        share: true
+      });
+      okCount++;
+    } else {
+      failed.push(t.title + " [" + t.addr + "]");
+    }
+    await new Promise(r => setTimeout(r, 80));
+  }
+
+  saveStore();
+  viewMarkers = saved;
+  renderAll(true);
+  statusEl.textContent = `텍스트 추가 완료: ${okCount}건` + (failed.length ? ` · 실패 ${failed.length}건` : "");
+  if (okCount > 0 && !failed.length) {
+    document.getElementById("textBulkInput").value = "";
+  }
+  if (failed.length) {
+    alert("주소를 찾지 못한 항목:\n" + failed.join("\n"));
+  }
+});
 
 document.getElementById("excelBtn").addEventListener("click", () => {
   if (typeof XLSX === "undefined") {
