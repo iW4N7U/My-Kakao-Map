@@ -1140,7 +1140,7 @@ function searchNearby(active) {
       return;
     }
     renderNearbyPins(collected);
-    nbSetStatus(active.label + " · " + collected.length + "곳", true);
+    nbSetStatus(active.label + " · " + collected.length + "곳" + (collected.length >= 45 ? " (최대)" : ""), true);
   };
 
   const cb = (data, status, pagination) => {
@@ -1202,7 +1202,9 @@ function openNearbyInfo(idx, overlay) {
   const p = nbPlaces[idx];
   if (!p) return;
   const catParts = (p.category_name || "").split(">").map(s => s.trim()).filter(Boolean);
-  const catText = catParts.length ? catParts[catParts.length - 1] : ((nbActive && nbActive.label) || "장소");
+  const catText = catParts.length
+    ? catParts.slice(-2).join(" · ")
+    : ((nbActive && nbActive.label) || "장소");
   const addr = p.road_address_name || p.address_name || "";
 
   let html = '<div class="nb-info">';
