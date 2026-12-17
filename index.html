@@ -121,7 +121,7 @@
   .map-wrap { position: relative; flex: 1; height: 100%; }
   #map { width: 100%; height: 100%; }
   .map-fab-group {
-    position: absolute; top: 12px; right: 12px; z-index: 20;
+    position: absolute; bottom: 14px; right: 12px; z-index: 20;
     display: flex; flex-direction: column; gap: 8px;
   }
   .map-fab {
@@ -130,6 +130,97 @@
     box-shadow: 0 2px 8px rgba(0,0,0,0.14); cursor: pointer;
   }
   .map-fab.active { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
+
+  /* ===== 주변상권 바 (지도 상단) ===== */
+  .nb-stack {
+    position: absolute; top: 8px; left: 8px; right: 8px; z-index: 25;
+    display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+  }
+  .nb-stack.hidden { display: none; }
+  .nearby-bar { display: flex; gap: 6px; align-items: flex-start; }
+  .nb-scroll {
+    flex: 1 1 auto; min-width: 0; display: flex; gap: 6px; pointer-events: auto;
+    overflow-x: auto; overflow-y: hidden; padding: 1px 1px 4px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .nb-scroll::-webkit-scrollbar { display: none; }
+  .nb-pill {
+    flex: 0 0 auto; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+    padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(0,0,0,0.08);
+    background: rgba(255,255,255,0.97); color: #1f2937; font-size: 12.5px; font-weight: 700;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.13); cursor: pointer; font-family: inherit;
+    pointer-events: auto;
+  }
+  .nb-pill.active { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+  .nb-pill.nb-kw.active { background: #0f766e; border-color: #0f766e; }
+  .nb-pill.nb-clear { padding: 7px 11px; color: #b91c1c; font-weight: 800; }
+  .nb-pill.nb-clear[hidden] { display: none; }
+  .nb-pill.nb-refresh { color: #1d4ed8; font-size: 12px; }
+  .nb-pill.nb-refresh[hidden] { display: none; }
+  .nb-emoji { font-size: 13px; line-height: 1; }
+  .nb-search {
+    pointer-events: auto; display: flex; gap: 5px; align-self: flex-start;
+    width: 100%; max-width: 340px; background: rgba(255,255,255,0.98);
+    border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 4px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.16);
+  }
+  .nb-search[hidden] { display: none; }
+  .nb-search input {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+    font-size: 13px; font-family: inherit; padding: 5px 7px; color: #111827;
+  }
+  .nb-search button {
+    border: none; border-radius: 8px; background: #fee500; color: #191919;
+    font-size: 12.5px; font-weight: 800; padding: 6px 12px; cursor: pointer; font-family: inherit;
+  }
+  .nb-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .nb-status {
+    pointer-events: auto; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    background: rgba(17,24,39,0.86); color: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .nb-status[hidden] { display: none; }
+
+  /* 주변상권 마커 핀 */
+  .nb-pin-wrap { position: relative; width: 28px; height: 34px; }
+  .nb-pin {
+    position: absolute; top: 0; left: 0;
+    display: flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 50%; background: #f97316;
+    border: 2px solid #ffffff; box-shadow: 0 2px 7px rgba(0,0,0,0.32);
+    font-size: 13px; line-height: 1; cursor: pointer;
+  }
+  .nb-pin::after {
+    content: ""; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-top: 6px solid #f97316;
+  }
+
+  /* 주변상권 인포윈도우 */
+  .nb-info { position: relative; padding: 8px 12px 10px; min-width: 172px; max-width: 240px; font-size: 12.5px; line-height: 1.45; }
+  .nb-info-x {
+    position: absolute; top: 3px; right: 5px; border: none; background: transparent;
+    color: #9ca3af; font-size: 12px; cursor: pointer; padding: 2px 4px;
+  }
+  .nb-info-name { font-size: 14px; font-weight: 800; padding-right: 16px; word-break: break-all; }
+  .nb-info-cat { color: #b45309; font-weight: 700; font-size: 11.5px; margin-top: 1px; }
+  .nb-info-addr, .nb-info-phone { color: #4b5563; font-size: 11.5px; margin-top: 3px; word-break: break-all; }
+  .nb-info-acts { display: flex; gap: 5px; margin-top: 8px; flex-wrap: wrap; }
+  .nb-info-a, .nb-info-btn {
+    border: none; border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 700;
+    cursor: pointer; text-decoration: none; font-family: inherit; display: inline-block;
+  }
+  .nb-info-a { background: #fee500; color: #191919; }
+  .nb-info-btn { background: #1d4ed8; color: #ffffff; }
+
+  .nb-toast {
+    position: absolute; left: 50%; bottom: 78px; z-index: 30;
+    transform: translateX(-50%) translateY(6px);
+    padding: 9px 14px; border-radius: 999px; background: rgba(17,24,39,0.92);
+    color: #ffffff; font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    max-width: calc(100% - 32px); text-align: center;
+  }
+  .nb-toast.open { opacity: 1; transform: translateX(-50%) translateY(0); }
 
   .rv-modal, .edit-modal, .lock-modal {
     display: none; position: fixed; inset: 0; z-index: 100;
@@ -241,6 +332,32 @@
 
   <div class="map-wrap">
     <div id="map"></div>
+
+    <div class="nb-stack" id="nbStack">
+      <div class="nearby-bar">
+        <div class="nb-scroll" id="nbScroll">
+          <button type="button" class="nb-pill" data-code="FD6"><span class="nb-emoji">🍽️</span>음식점</button>
+          <button type="button" class="nb-pill" data-code="CE7"><span class="nb-emoji">☕</span>카페</button>
+          <button type="button" class="nb-pill" data-code="CS2"><span class="nb-emoji">🏪</span>편의점</button>
+          <button type="button" class="nb-pill" data-code="AD5"><span class="nb-emoji">🛏️</span>숙박</button>
+          <button type="button" class="nb-pill" data-code="OL7"><span class="nb-emoji">⛽</span>주유소</button>
+          <button type="button" class="nb-pill" data-code="PK6"><span class="nb-emoji">🅿️</span>주차장</button>
+          <button type="button" class="nb-pill nb-kw" id="nbKwBtn"><span class="nb-emoji">🔍</span>키워드</button>
+        </div>
+        <button type="button" class="nb-pill nb-clear" id="nbClearBtn" hidden>✕</button>
+      </div>
+      <div class="nb-search" id="nbSearch" hidden>
+        <input id="nbKwInput" type="text" placeholder="주변 검색 (예: CU, GS25, 세차장)" autocomplete="off">
+        <button type="button" id="nbSearchBtn">검색</button>
+      </div>
+      <div class="nb-row">
+        <span class="nb-status" id="nbStatus" hidden></span>
+        <button type="button" class="nb-pill nb-refresh" id="nbRefreshBtn" hidden>🔄 현 지도에서 재검색</button>
+      </div>
+    </div>
+
+    <div class="nb-toast" id="nbToast"></div>
+
     <div class="map-fab-group">
       <button class="map-fab" id="gpsFab">📡 내 위치</button>
       <button class="map-fab" id="rvFab">🛣️ 로드뷰</button>
@@ -467,7 +584,7 @@ if (typeof kakao === "undefined" || !kakao.maps) {
   });
   ps = new kakao.maps.services.Places();
   geocoder = new kakao.maps.services.Geocoder();
-  infowindow = new kakao.maps.InfoWindow({ zIndex: 1 });
+  infowindow = new kakao.maps.InfoWindow({ zIndex: 10 });
   rvClient = new kakao.maps.RoadviewClient();
 
   kakao.maps.event.addListener(map, "click", function(mouseEvent) {
@@ -492,6 +609,14 @@ if (typeof kakao === "undefined" || !kakao.maps) {
 
   initDataAndRender();
   window.addEventListener("hashchange", initDataAndRender);
+
+  kakao.maps.event.addListener(map, "idle", function() {
+    if (!nbActive || nbSearching) return;
+    const btn = document.getElementById("nbRefreshBtn");
+    if (!btn) return;
+    const moved = !!nbBoundsKey && nbKeyOfBounds() !== nbBoundsKey;
+    btn.hidden = !moved;
+  });
 }
 
 document.getElementById("importSharedBtn").addEventListener("click", () => {
@@ -539,6 +664,8 @@ function toggleRoadviewMode() {
     map.removeOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
     document.getElementById("modeHint").textContent = "지도를 클릭하면 마커를 추가합니다.";
   }
+  // 로드뷰 모드에서는 상단 주변상권 바를 감춰 지도를 가리지 않게 한다.
+  document.getElementById("nbStack").classList.toggle("hidden", roadviewMode);
 }
 
 function openRoadview(lat, lng, title) {
@@ -920,6 +1047,266 @@ function doSearch() {
     }
   });
 }
+
+/* ===== 주변상권 (카테고리 6종 + 키워드 검색) ===== */
+const NB_CATEGORIES = {
+  FD6: { label: "음식점", emoji: "🍽️" },
+  CE7: { label: "카페", emoji: "☕" },
+  CS2: { label: "편의점", emoji: "🏪" },
+  AD5: { label: "숙박", emoji: "🛏️" },
+  OL7: { label: "주유소", emoji: "⛽" },
+  PK6: { label: "주차장", emoji: "🅿️" }
+};
+
+let nbPlaces = [];
+let nbOverlays = [];
+let nbActive = null;
+let nbSearching = false;
+let nbBoundsKey = "";
+let nbSeq = 0;
+let nbToastTimer = null;
+
+function nbKeyOfBounds() {
+  if (!map) return "";
+  const b = map.getBounds();
+  const sw = b.getSouthWest();
+  const ne = b.getNorthEast();
+  return [sw.getLat().toFixed(5), sw.getLng().toFixed(5), ne.getLat().toFixed(5), ne.getLng().toFixed(5)].join(",");
+}
+
+function nbSetStatus(text, show) {
+  const el = document.getElementById("nbStatus");
+  if (!text) {
+    el.textContent = "";
+    el.hidden = true;
+    return;
+  }
+  el.textContent = text;
+  el.hidden = !show;
+}
+
+function nbToast(msg) {
+  const el = document.getElementById("nbToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("open");
+  clearTimeout(nbToastTimer);
+  nbToastTimer = setTimeout(() => el.classList.remove("open"), 2400);
+}
+
+function nbEmojiFor(p) {
+  const code = p && p.category_group_code;
+  if (code && NB_CATEGORIES[code]) return NB_CATEGORIES[code].emoji;
+  if (nbActive && nbActive.emoji) return nbActive.emoji;
+  return "📍";
+}
+
+function clearNearbyPins() {
+  nbOverlays.forEach(o => o.setMap(null));
+  nbOverlays = [];
+  nbPlaces = [];
+  if (infowindow) infowindow.close();
+}
+
+function setNearbyActive(active) {
+  nbActive = active;
+  document.querySelectorAll("#nbScroll .nb-pill[data-code]").forEach(btn => {
+    btn.classList.toggle("active", !!(active && active.type === "category" && btn.dataset.code === active.code));
+  });
+  document.getElementById("nbKwBtn").classList.toggle("active", !!(active && active.type === "keyword"));
+  document.getElementById("nbClearBtn").hidden = !active;
+  document.getElementById("nbRefreshBtn").hidden = true;
+}
+
+function searchNearby(active) {
+  if (!ps || !map) return;
+  const seq = ++nbSeq;
+  clearNearbyPins();
+  setNearbyActive(active);
+  nbSearching = true;
+  nbSetStatus(active.label + " 검색 중…", true);
+
+  const collected = [];
+  let page = 0;
+
+  const done = () => {
+    if (seq !== nbSeq) return;
+    nbSearching = false;
+    nbBoundsKey = nbKeyOfBounds();
+    document.getElementById("nbRefreshBtn").hidden = true;
+    if (!collected.length) {
+      nbSetStatus(active.label + " · 주변에 결과 없음", true);
+      return;
+    }
+    renderNearbyPins(collected);
+    nbSetStatus(active.label + " · " + collected.length + "곳", true);
+  };
+
+  const cb = (data, status, pagination) => {
+    if (seq !== nbSeq) return;
+    if (status === kakao.maps.services.Status.OK && data && data.length) {
+      collected.push(...data);
+      page++;
+      if (page < 3 && pagination && pagination.hasNextPage) {
+        pagination.nextPage();
+        return;
+      }
+    }
+    done();
+  };
+
+  try {
+    if (active.type === "category") {
+      ps.categorySearch(active.code, cb, { useMapBounds: true });
+    } else {
+      ps.keywordSearch(active.keyword, cb, { useMapBounds: true });
+    }
+  } catch (err) {
+    if (seq === nbSeq) {
+      nbSearching = false;
+      nbSetStatus("검색 중 오류가 발생했습니다.", true);
+    }
+  }
+}
+
+function renderNearbyPins(list) {
+  nbPlaces = list;
+  list.forEach((p, idx) => {
+    const lat = Number(p.y);
+    const lng = Number(p.x);
+    if (!isFinite(lat) || !isFinite(lng)) return;
+
+    const wrap = document.createElement("div");
+    wrap.className = "nb-pin-wrap";
+    const pin = document.createElement("div");
+    pin.className = "nb-pin";
+    pin.textContent = nbEmojiFor(p);
+    pin.title = p.place_name || "";
+    wrap.appendChild(pin);
+
+    const overlay = new kakao.maps.CustomOverlay({
+      map: map,
+      position: new kakao.maps.LatLng(lat, lng),
+      content: wrap,
+      yAnchor: 1,
+      zIndex: 3,
+      clickable: true
+    });
+    pin.addEventListener("click", () => openNearbyInfo(idx, overlay));
+    nbOverlays.push(overlay);
+  });
+}
+
+function openNearbyInfo(idx, overlay) {
+  const p = nbPlaces[idx];
+  if (!p) return;
+  const catParts = (p.category_name || "").split(">").map(s => s.trim()).filter(Boolean);
+  const catText = catParts.length ? catParts[catParts.length - 1] : ((nbActive && nbActive.label) || "장소");
+  const addr = p.road_address_name || p.address_name || "";
+
+  let html = '<div class="nb-info">';
+  html += '<button type="button" class="nb-info-x" onclick="closeNearbyInfo()">✕</button>';
+  html += '<div class="nb-info-name">' + escapeHtml(p.place_name || "장소") + '</div>';
+  html += '<div class="nb-info-cat">' + escapeHtml(catText) + '</div>';
+  if (addr) html += '<div class="nb-info-addr">📍 ' + escapeHtml(addr) + '</div>';
+  if (p.phone) html += '<div class="nb-info-phone">☎ ' + escapeHtml(p.phone) + '</div>';
+  html += '<div class="nb-info-acts">';
+  if (p.place_url) {
+    html += '<a class="nb-info-a" href="' + escapeHtml(p.place_url) + '" target="_blank" rel="noopener">카카오맵</a>';
+  }
+  if (!isSharedView) {
+    html += '<button type="button" class="nb-info-btn" onclick="saveNearbyPlace(' + idx + ')">내 지도에 저장</button>';
+  }
+  html += '</div></div>';
+
+  infowindow.setContent(html);
+  infowindow.open(map, overlay);
+}
+
+function closeNearbyInfo() {
+  if (infowindow) infowindow.close();
+}
+
+function saveNearbyPlace(idx) {
+  const p = nbPlaces[idx];
+  if (!p) return;
+  const lat = Number(Number(p.y).toFixed(6));
+  const lng = Number(Number(p.x).toFixed(6));
+  const dup = saved.some(x => x.title === (p.place_name || "") && Math.abs(x.lat - lat) < 0.00001 && Math.abs(x.lng - lng) < 0.00001);
+  if (dup) {
+    nbToast("이미 내 지도에 저장된 장소예요");
+    return;
+  }
+  const addr = p.road_address_name || p.address_name || "";
+  const memo = [addr, p.phone].filter(Boolean).join(" / ");
+  saved.unshift({
+    id: Date.now(),
+    title: p.place_name || "장소",
+    memo: memo,
+    lat: lat,
+    lng: lng,
+    share: true
+  });
+  saveStore();
+  viewMarkers = saved;
+  renderAll(false);
+  if (infowindow) infowindow.close();
+  nbToast("✅ 내 지도에 저장했어요 · " + (p.place_name || "장소"));
+}
+
+function runKeywordNearby() {
+  const input = document.getElementById("nbKwInput");
+  if (!input) return;
+  const kw = input.value.trim();
+  if (!kw) {
+    input.focus();
+    return;
+  }
+  searchNearby({ type: "keyword", keyword: kw, label: "🔎 " + kw, emoji: "🔎" });
+}
+
+document.querySelectorAll("#nbScroll .nb-pill[data-code]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const code = btn.dataset.code;
+    const meta = NB_CATEGORIES[code] || { label: "주변", emoji: "📍" };
+    if (nbActive && nbActive.type === "category" && nbActive.code === code) {
+      clearNearbyPins();
+      setNearbyActive(null);
+      nbSetStatus("", false);
+      return;
+    }
+    searchNearby({ type: "category", code: code, label: meta.emoji + " " + meta.label, emoji: meta.emoji });
+  });
+});
+
+document.getElementById("nbKwBtn").addEventListener("click", () => {
+  const box = document.getElementById("nbSearch");
+  const willOpen = box.hidden;
+  box.hidden = !willOpen;
+  if (willOpen) {
+    const input = document.getElementById("nbKwInput");
+    if (input) input.focus();
+  }
+});
+
+document.getElementById("nbSearchBtn").addEventListener("click", runKeywordNearby);
+document.getElementById("nbKwInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    runKeywordNearby();
+  }
+});
+
+document.getElementById("nbClearBtn").addEventListener("click", () => {
+  clearNearbyPins();
+  setNearbyActive(null);
+  document.getElementById("nbSearch").hidden = true;
+  nbSetStatus("", false);
+});
+
+document.getElementById("nbRefreshBtn").addEventListener("click", () => {
+  if (nbActive) searchNearby(nbActive);
+});
 
 document.getElementById("exportBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(saved, null, 2)], { type: "application/json" });
