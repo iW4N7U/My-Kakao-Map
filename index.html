@@ -196,7 +196,7 @@
   }
 
   /* 주변상권 인포윈도우 (직접 그리는 팝업) */
-  .nb-info-wrap { padding-bottom: 14px; }
+  .nb-info-wrap { padding-bottom: 34px; }
   .nb-info-wrap.below { padding-bottom: 0; padding-top: 14px; }
   .nb-info-card {
     position: relative; width: max-content; min-width: 172px; max-width: 236px;
@@ -1255,7 +1255,7 @@ function openNearbyInfo(idx, pinOverlay) {
   let below = false;
   try {
     const cp = map.getProjection().containerPointFromCoords(pos);
-    below = cp.y < 220;
+    below = cp.y < 200;
   } catch (_) {}
 
   const wrap = document.createElement("div");
