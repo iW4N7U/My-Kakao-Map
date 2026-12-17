@@ -48,6 +48,29 @@
   }
   .panel-toggle.open { background: #111827; color: #fff; border-color: #111827; }
 
+  /* 목록 접기/펼치기 */
+  .panel-collapse-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 32px; height: 30px; padding: 0; border-radius: 8px;
+    border: 1px solid #cbd5e1; background: #f1f5f9; color: #0f172a;
+    font-size: 13px; font-weight: 900; line-height: 1; cursor: pointer; flex-shrink: 0;
+  }
+  .panel-collapse-btn:active { background: #e2e8f0; }
+  .panel-restore {
+    display: none; position: absolute; left: 12px; bottom: 46px; z-index: 26;
+    align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px;
+    border: 1px solid rgba(0,0,0,0.10); background: rgba(255,255,255,0.97);
+    color: #111827; font-size: 12.5px; font-weight: 800; font-family: inherit;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.22); cursor: pointer; white-space: nowrap;
+  }
+  .panel-restore-count {
+    font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: #fef3c7; color: #b45309;
+  }
+  body.panel-collapsed .sidebar { display: none; }
+  body.panel-collapsed .panel-restore { display: inline-flex; }
+  body.panel-collapsed .map-wrap { height: 100%; flex: 1 1 auto; }
+
   .tools-drawer {
     display: none; padding: 12px 14px; border-bottom: 1px solid #e5e7eb; background: #f9fafb;
     max-height: 60vh; overflow-y: auto;
@@ -312,6 +335,7 @@
       <div class="panel-bar-right">
         <button type="button" class="panel-share-btn" id="shareLinkBtn">🔗 공유</button>
         <button type="button" class="panel-toggle" id="toolsToggleBtn">도구 ▼</button>
+        <button type="button" class="panel-collapse-btn" id="collapseBtn" title="목록 접기 (지도 크게 보기)" aria-label="마커 목록 접기" aria-expanded="true">▼</button>
       </div>
     </div>
 
@@ -375,6 +399,11 @@
       <button class="map-fab" id="gpsFab">📡 내 위치</button>
       <button class="map-fab" id="rvFab">🛣️ 로드뷰</button>
     </div>
+
+    <button type="button" class="panel-restore" id="panelRestoreBtn" title="마커 목록 펼치기" aria-label="마커 목록 펼치기">
+      <span>▲ 마커 목록</span>
+      <span class="panel-restore-count" id="restoreCount">0</span>
+    </button>
   </div>
 </div>
 
@@ -519,11 +548,42 @@ function askPasswordAndDecrypt(payload, listParam) {
 const toolsDrawer = document.getElementById("toolsDrawer");
 const toolsToggleBtn = document.getElementById("toolsToggleBtn");
 document.getElementById("panelBar").addEventListener("click", (e) => {
-  if (e.target.id === "shareLinkBtn") return;
+  if (e.target.closest("#shareLinkBtn, #collapseBtn")) return;
   const open = toolsDrawer.classList.toggle("open");
   toolsToggleBtn.classList.toggle("open", open);
   toolsToggleBtn.textContent = open ? "도구 ▲" : "도구 ▼";
 });
+
+/* ===== 마커 목록 접기 / 펼치기 ===== */
+const collapseBtn = document.getElementById("collapseBtn");
+const panelRestoreBtn = document.getElementById("panelRestoreBtn");
+
+function relayoutMap() {
+  if (!map) return;
+  const center = map.getCenter();
+  map.relayout();
+  // 접기/펼치기로 컨테이너 크기가 바뀌어도 보던 위치를 유지한다.
+  if (center) map.setCenter(center);
+}
+
+function setPanelCollapsed(collapsed) {
+  document.body.classList.toggle("panel-collapsed", collapsed);
+  collapseBtn.textContent = collapsed ? "▲" : "▼";
+  collapseBtn.title = collapsed ? "목록 펼치기" : "목록 접기 (지도 크게 보기)";
+  collapseBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  relayoutMap();
+  // 레이아웃이 반영된 뒤 한 번 더 맞춰 타일이 빈 영역 없이 그려지게 한다.
+  setTimeout(relayoutMap, 260);
+}
+
+collapseBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  setPanelCollapsed(!document.body.classList.contains("panel-collapsed"));
+});
+
+panelRestoreBtn.addEventListener("click", () => setPanelCollapsed(false));
+
+window.addEventListener("resize", () => relayoutMap());
 
 async function initDataAndRender() {
   isSharedView = false;
@@ -775,6 +835,8 @@ function renderAll(fitBounds) {
   kakaoMarkers.forEach(m => m.setMap(null));
   kakaoMarkers = [];
   document.getElementById("markerCount").textContent = viewMarkers.length;
+  const restoreCountEl = document.getElementById("restoreCount");
+  if (restoreCountEl) restoreCountEl.textContent = viewMarkers.length;
 
   const listEl = document.getElementById("markerList");
   if (!viewMarkers.length) {
