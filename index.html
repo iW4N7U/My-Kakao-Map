@@ -401,7 +401,8 @@
     </div>
 
     <button type="button" class="panel-restore" id="panelRestoreBtn" title="마커 목록 펼치기" aria-label="마커 목록 펼치기">
-      <span>▲ 마커 목록</span>
+      <span class="panel-restore-arrow" id="restoreArrow">▲</span>
+      <span>마커 목록</span>
       <span class="panel-restore-count" id="restoreCount">0</span>
     </button>
   </div>
@@ -566,11 +567,26 @@ function relayoutMap() {
   if (center) map.setCenter(center);
 }
 
+/* 모바일은 세로 배치(목록이 아래) → ▼/▲, 데스크톱은 가로 배치(목록이 왼쪽) → ◀/▶ */
+const mobileLayoutMQ = window.matchMedia("(max-width: 720px)");
+const restoreArrow = document.getElementById("restoreArrow");
+
+function syncPanelLabels() {
+  const collapsed = document.body.classList.contains("panel-collapsed");
+  const mobile = mobileLayoutMQ.matches;
+  collapseBtn.textContent = collapsed ? (mobile ? "▲" : "▶") : (mobile ? "▼" : "◀");
+  collapseBtn.title = collapsed
+    ? "목록 펼치기"
+    : (mobile ? "목록 접기 (지도 크게 보기)" : "왼쪽 목록 접기 (지도 넓게 보기)");
+  collapseBtn.setAttribute("aria-label", collapsed ? "마커 목록 펼치기" : "마커 목록 접기");
+  collapseBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  if (restoreArrow) restoreArrow.textContent = mobile ? "▲" : "▶";
+  panelRestoreBtn.title = mobile ? "마커 목록 펼치기" : "왼쪽 마커 목록 펼치기";
+}
+
 function setPanelCollapsed(collapsed) {
   document.body.classList.toggle("panel-collapsed", collapsed);
-  collapseBtn.textContent = collapsed ? "▲" : "▼";
-  collapseBtn.title = collapsed ? "목록 펼치기" : "목록 접기 (지도 크게 보기)";
-  collapseBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+  syncPanelLabels();
   relayoutMap();
   // 레이아웃이 반영된 뒤 한 번 더 맞춰 타일이 빈 영역 없이 그려지게 한다.
   setTimeout(relayoutMap, 260);
@@ -583,7 +599,18 @@ collapseBtn.addEventListener("click", (e) => {
 
 panelRestoreBtn.addEventListener("click", () => setPanelCollapsed(false));
 
-window.addEventListener("resize", () => relayoutMap());
+// 창 크기를 바꾸거나 회전해 배치가 바뀌면 화살표 방향과 지도 크기를 다시 맞춘다.
+function onLayoutModeChange() {
+  syncPanelLabels();
+  relayoutMap();
+}
+if (mobileLayoutMQ.addEventListener) {
+  mobileLayoutMQ.addEventListener("change", onLayoutModeChange);
+} else if (mobileLayoutMQ.addListener) {
+  mobileLayoutMQ.addListener(onLayoutModeChange);
+}
+window.addEventListener("resize", relayoutMap);
+syncPanelLabels();
 
 async function initDataAndRender() {
   isSharedView = false;
