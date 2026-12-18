@@ -246,10 +246,19 @@
   }
   .nb-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
   .nb-status {
-    pointer-events: auto; font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
     background: rgba(17,24,39,0.86); color: #ffffff; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
   }
   .nb-status[hidden] { display: none; }
+  .nb-status-x {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 24px; padding: 0 7px; margin: -3px -5px -3px 0; border: none; border-radius: 999px;
+    background: rgba(255,255,255,0.24); color: #ffffff; font-size: 12px; font-weight: 800; line-height: 1;
+    font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .nb-status-x:active { background: rgba(255,255,255,0.48); }
+  .nb-status-x[hidden] { display: none; }
 
   /* 주변상권 마커 핀 */
   .nb-pin-wrap { position: relative; width: 28px; height: 34px; }
@@ -592,7 +601,7 @@
         <button type="button" id="nbSearchBtn">검색</button>
       </div>
       <div class="nb-row">
-        <span class="nb-status" id="nbStatus" hidden></span>
+        <span class="nb-status" id="nbStatus" hidden><span id="nbStatusText"></span><button type="button" class="nb-status-x" id="nbStatusX" hidden aria-label="검색 결과 초기화" title="검색 결과 초기화">✕</button></span>
         <span class="nb-status ly-status" id="lyStatus" hidden></span>
         <button type="button" class="nb-pill nb-refresh" id="nbRefreshBtn" hidden>🔄 현 지도에서 재검색</button>
       </div>
@@ -601,7 +610,9 @@
     <div class="nb-toast" id="nbToast"></div>
 
     <div class="map-fab-group">
-      <button class="map-fab" id="distFab" aria-pressed="false">📏 거리</button>
+      <button type="button" class="map-fab" id="gpsFab" aria-pressed="false">📡 내 위치</button>
+      <button type="button" class="map-fab" id="rvFab" aria-pressed="false">🛣️ 로드뷰</button>
+      <button type="button" class="map-fab" id="distFab" aria-pressed="false">📏 거리</button>
     </div>
 
     <div class="dist-panel" id="distPanel" role="group" aria-label="거리 측정">
@@ -668,6 +679,7 @@ let viewMarkers = saved;
 let isSharedView = false;
 let kakaoMarkers = [];
 let myLocOverlay = null;
+let roadviewMode = false;
 let editingId = null;
 let map, ps, geocoder, infowindow, roadview, rvClient;
 
@@ -933,9 +945,14 @@ if (typeof kakao === "undefined" || !kakao.maps) {
   rvClient = new kakao.maps.RoadviewClient();
 
   kakao.maps.event.addListener(map, "click", function(mouseEvent) {
-    // 빈 지도 클릭으로는 마커를 추가하지 않는다. (거리 측정 중에만 지점을 찍는다)
+    // 빈 지도 클릭으로는 마커를 추가하지 않는다. (거리 측정·로드뷰 모드에서만 동작)
+    const latlng = mouseEvent.latLng;
     if (distMode) {
-      addDistancePoint(mouseEvent.latLng);
+      addDistancePoint(latlng);
+      return;
+    }
+    if (roadviewMode) {
+      openRoadview(latlng.getLat(), latlng.getLng(), "선택한 위치 로드뷰");
     }
   });
 
@@ -1058,6 +1075,26 @@ function showMyLocationDot(loc) {
     yAnchor: 0.5,
     zIndex: 5
   });
+}
+
+function moveToMyLocation() {
+  if (!map) return;
+  if (!navigator.geolocation) {
+    nbToast("이 브라우저에서는 GPS 위치 기능을 지원하지 않습니다.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    function(pos) {
+      const loc = new kakao.maps.LatLng(pos.coords.latitude, pos.coords.longitude);
+      map.setLevel(3);
+      map.panTo(loc);
+      showMyLocationDot(loc);
+    },
+    function(err) {
+      nbToast("현재 위치를 가져올 수 없습니다. 위치 권한을 확인해 주세요." + (err && err.message ? " (" + err.message + ")" : ""));
+    },
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+  );
 }
 
 function fitSavedBounds() {
@@ -1378,6 +1415,34 @@ document.getElementById("rvCloseBtn").addEventListener("click", () => {
   document.getElementById("rvModal").classList.remove("open");
 });
 
+document.getElementById("gpsFab").addEventListener("click", moveToMyLocation);
+document.getElementById("rvFab").addEventListener("click", toggleRoadviewMode);
+
+function toggleRoadviewMode() {
+  if (!map) return;
+  const willBeRoadview = !roadviewMode;
+  if (willBeRoadview && (distMode || distSummaryOverlay || distPolyline)) {
+    // 로드뷰 모드로 들어가면 거리 측정은 정리한다.
+    distMode = false;
+    clearDistanceMeasure();
+  }
+  roadviewMode = willBeRoadview;
+  const rvFab = document.getElementById("rvFab");
+  if (rvFab) {
+    rvFab.classList.toggle("active", roadviewMode);
+    rvFab.setAttribute("aria-pressed", roadviewMode ? "true" : "false");
+  }
+  if (roadviewMode) {
+    map.addOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
+  } else {
+    map.removeOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
+  }
+  // 로드뷰 모드에서는 상단 주변상권 바를 감춰 지도를 가리지 않게 한다.
+  const nbStack = document.getElementById("nbStack");
+  if (nbStack) nbStack.classList.toggle("hidden", roadviewMode);
+  syncDistanceModeUI();
+}
+
 document.getElementById("searchBtn").addEventListener("click", doSearch);
 document.getElementById("kw").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
 document.getElementById("searchClearBtn").addEventListener("click", () => {
@@ -1681,14 +1746,18 @@ function nbKeyOfBounds() {
   return [sw.getLat().toFixed(5), sw.getLng().toFixed(5), ne.getLat().toFixed(5), ne.getLng().toFixed(5)].join(",");
 }
 
-function nbSetStatus(text, show) {
+function nbSetStatus(text, show, withClear) {
   const el = document.getElementById("nbStatus");
+  const txt = document.getElementById("nbStatusText");
+  const x = document.getElementById("nbStatusX");
   if (!text) {
-    el.textContent = "";
+    if (txt) txt.textContent = "";
+    if (x) x.hidden = true;
     el.hidden = true;
     return;
   }
-  el.textContent = text;
+  if (txt) txt.textContent = text;
+  if (x) x.hidden = !withClear;
   el.hidden = !show;
 }
 
@@ -1726,13 +1795,27 @@ function setNearbyActive(active) {
   document.getElementById("nbRefreshBtn").hidden = true;
 }
 
+function clearNearby() {
+  nbSeq++;
+  nbSearching = false;
+  clearNearbyPins();
+  setNearbyActive(null);
+  nbSetStatus("", false);
+  document.getElementById("nbRefreshBtn").hidden = true;
+  nbBoundsKey = "";
+  const input = document.getElementById("nbKwInput");
+  if (input) input.value = "";
+  const box = document.getElementById("nbSearch");
+  if (box) box.hidden = true;
+}
+
 function searchNearby(active) {
   if (!ps || !map) return;
   const seq = ++nbSeq;
   clearNearbyPins();
   setNearbyActive(active);
   nbSearching = true;
-  nbSetStatus(active.label + " 검색 중…", true);
+  nbSetStatus(active.label + " 검색 중…", true, false);
 
   const collected = [];
   let page = 0;
@@ -1743,11 +1826,11 @@ function searchNearby(active) {
     nbBoundsKey = nbKeyOfBounds();
     document.getElementById("nbRefreshBtn").hidden = true;
     if (!collected.length) {
-      nbSetStatus(active.label + " · 주변에 결과 없음", true);
+      nbSetStatus(active.label + " · 주변에 결과 없음", true, true);
       return;
     }
     renderNearbyPins(collected);
-    nbSetStatus(active.label + " · " + collected.length + "곳" + (collected.length >= 45 ? " (최대)" : ""), true);
+    nbSetStatus(active.label + " · " + collected.length + "곳" + (collected.length >= 45 ? " (최대)" : ""), true, true);
   };
 
   const cb = (data, status, pagination) => {
@@ -1772,7 +1855,7 @@ function searchNearby(active) {
   } catch (err) {
     if (seq === nbSeq) {
       nbSearching = false;
-      nbSetStatus("검색 중 오류가 발생했습니다.", true);
+      nbSetStatus("검색 중 오류가 발생했습니다.", true, false);
     }
   }
 }
@@ -1917,9 +2000,7 @@ document.querySelectorAll("#nbScroll .nb-pill[data-code]").forEach(btn => {
     const code = btn.dataset.code;
     const meta = NB_CATEGORIES[code] || { label: "주변", emoji: "📍" };
     if (nbActive && nbActive.type === "category" && nbActive.code === code) {
-      clearNearbyPins();
-      setNearbyActive(null);
-      nbSetStatus("", false);
+      clearNearby();
       return;
     }
     searchNearby({ type: "category", code: code, label: meta.emoji + " " + meta.label, emoji: meta.emoji });
@@ -1944,11 +2025,10 @@ document.getElementById("nbKwInput").addEventListener("keydown", (e) => {
   }
 });
 
-document.getElementById("nbClearBtn").addEventListener("click", () => {
-  clearNearbyPins();
-  setNearbyActive(null);
-  document.getElementById("nbSearch").hidden = true;
-  nbSetStatus("", false);
+document.getElementById("nbClearBtn").addEventListener("click", clearNearby);
+document.getElementById("nbStatusX").addEventListener("click", (e) => {
+  e.stopPropagation();
+  clearNearby();
 });
 
 document.getElementById("nbRefreshBtn").addEventListener("click", () => {
@@ -2529,6 +2609,7 @@ function cancelDistanceMode() {
 
 function startDistanceMode() {
   if (!map) return;
+  if (roadviewMode) toggleRoadviewMode();
   clearDistanceMeasure();
   distMode = true;
   syncDistanceModeUI();
