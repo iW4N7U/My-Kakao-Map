@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>나만의 카카오 지도</title>
 <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=bfd8d10f88b2224a31e7145a666634af&libraries=services"></script>
-<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; height: 100%; font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif; color: #111827; }
@@ -155,7 +154,9 @@
     font-size: 12px; font-weight: 600; cursor: pointer; color: #111827; text-align: center;
   }
   .btn-sm.active { background: #1d4ed8; color: #ffffff; border-color: #1d4ed8; }
-  .btn-sm.excel { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+  .btn-sm.save-map { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; font-weight: 700; }
+  .btn-sm.load-map { background: #ecfdf5; color: #047857; border-color: #a7f3d0; font-weight: 700; }
+  .btn-sm.danger { grid-column: 1 / -1; }
   .upload-status {
     display: none; margin-top: 8px; padding: 8px 10px; border-radius: 8px;
     background: #eff6ff; color: #1e40af; font-size: 12px; font-weight: 600;
@@ -470,6 +471,70 @@
   }
   .dist-sum-clear:active { background: #fee2e2; }
 
+  /* ===== 롱프레스(오래 누르기) 위치 주소 팝업 ===== */
+  #map { -webkit-touch-callout: none; }
+  .lp-pin-wrap { position: relative; width: 34px; height: 44px; pointer-events: none; }
+  .lp-pin {
+    position: absolute; left: 2px; top: 0; width: 30px; height: 30px;
+    border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #f97316;
+    border: 2px solid #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.35); box-sizing: border-box;
+  }
+  .lp-pin::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 10px;
+    border-radius: 50%; background: #ffffff; transform: translate(-50%, -50%);
+  }
+  .lp-pop-wrap { position: relative; padding-bottom: 14px; }
+  .lp-pop-wrap.below { padding-bottom: 0; padding-top: 14px; }
+  .lp-pop-wrap::after {
+    content: ""; position: absolute; left: var(--lp-arrow, 50%); transform: translateX(-50%);
+    width: 0; height: 0; border-left: 8px solid transparent; border-right: 8px solid transparent;
+  }
+  .lp-pop-wrap:not(.below)::after { bottom: 6px; border-top: 8px solid #ffffff; }
+  .lp-pop-wrap.below::after { top: 6px; border-bottom: 8px solid #ffffff; }
+  .lp-pop-card {
+    position: relative; pointer-events: auto; width: 248px; max-width: calc(100vw - 36px);
+    background: #ffffff; border: 1px solid rgba(0,0,0,0.08); border-radius: 14px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.28); padding: 10px 11px 11px; font-family: inherit;
+    color: #111827; text-align: left; overflow-y: auto; scrollbar-width: thin;
+  }
+  .lp-pop-card::-webkit-scrollbar { width: 5px; }
+  .lp-pop-card::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  .lp-pop-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
+  .lp-pop-title { font-size: 12.5px; font-weight: 800; color: #c2410c; }
+  .lp-pop-x {
+    border: none; background: #f3f4f6; color: #4b5563; border-radius: 6px; width: 26px; height: 26px;
+    font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0; font-family: inherit; line-height: 1;
+  }
+  .lp-pop-x:active { background: #e5e7eb; }
+  .lp-addr { font-size: 12.5px; line-height: 1.45; word-break: break-all; }
+  .lp-addr + .lp-addr { margin-top: 2px; }
+  .lp-addr-lbl {
+    display: inline-block; font-size: 10.5px; font-weight: 800; color: #6b7280;
+    margin-right: 4px; vertical-align: 1px;
+  }
+  .lp-addr-road { font-weight: 700; color: #111827; }
+  .lp-addr-jibun { color: #374151; }
+  .lp-addr-coord { font-size: 10.5px; color: #9ca3af; font-family: monospace; margin-top: 3px; }
+  .lp-fields { margin-top: 7px; }
+  .lp-label { display: block; font-size: 10.5px; font-weight: 700; color: #374151; margin-bottom: 2px; }
+  .lp-input {
+    width: 100%; padding: 7px 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px;
+    font-family: inherit; margin-bottom: 5px; background: #ffffff; color: #111827;
+    -webkit-user-select: text; user-select: text;
+  }
+  .lp-btns { display: flex; gap: 6px; margin-top: 3px; }
+  .lp-btn-cancel {
+    flex: 0 0 auto; min-height: 40px; padding: 8px 12px; border: 1px solid #d1d5db; background: #ffffff;
+    border-radius: 9px; font-size: 12.5px; font-weight: 700; color: #374151; cursor: pointer; font-family: inherit;
+  }
+  .lp-btn-cancel:active { background: #f3f4f6; }
+  .lp-btn-add {
+    flex: 1 1 auto; min-height: 40px; padding: 8px 8px; border: none; background: #ea580c; color: #ffffff;
+    border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap;
+  }
+  .lp-btn-add:active { background: #c2410c; }
+  .lp-loading { font-size: 12px; color: #6b7280; padding: 5px 0 4px; }
+
   .rv-modal, .edit-modal, .lock-modal {
     display: none; position: fixed; inset: 0; z-index: 100;
   }
@@ -573,12 +638,11 @@
           <button type="button" class="text-bulk-btn" id="textBulkBtn">텍스트 마커 추가하기</button>
         </div>
         <div class="sb-tools">
-          <button class="btn-sm excel" id="excelBtn">📊 엑셀 일괄 업로드</button>
-          <button class="btn-sm" id="sampleBtn">📥 엑셀 양식 받기</button>
-          <button class="btn-sm" id="exportBtn">JSON 내보내기</button>
-          <button class="btn-sm" id="clearBtn">전체 삭제</button>
+          <button type="button" class="btn-sm save-map" id="saveMapBtn">💾 내 지도 저장하기</button>
+          <button type="button" class="btn-sm load-map" id="loadMapBtn">📂 지도 불러오기</button>
+          <button type="button" class="btn-sm danger" id="clearBtn">전체 삭제</button>
         </div>
-        <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none">
+        <input type="file" id="loadMapInput" accept=".json,application/json" style="display:none">
         <div class="upload-status" id="uploadStatus"></div>
       </div>
     </div>
@@ -711,6 +775,18 @@ let distPreviewLine = null;   // PC 점선 미리보기
 let distPreviewLabel = null;  // PC 커서 예상 거리 라벨
 let distPointOverlays = [];   // 지점 동그라미 + 누적 거리 라벨
 let distSummaryOverlay = null;
+
+/* 롱프레스(오래 누르기) 위치 → 주소 팝업 · 마커 목록 추가 상태 */
+const LONGPRESS_MS = 550;        // 이 시간(ms) 이상 누르고 있으면 발동
+const LONGPRESS_MOVE_PX = 9;     // 이 거리(px) 넘게 움직이면 드래그로 보고 취소
+let lpContainer = null;          // 지도 컨테이너(#map)
+let lpTimer = null;              // 롱프레스 대기 타이머
+let lpStartPoint = null;         // { x, y, px, py }
+let lpTempPin = null;            // 임시 핀 CustomOverlay
+let lpPopup = null;              // 주소 팝업 CustomOverlay
+let lpPressLatLng = null;        // 팝업이 가리키는 좌표
+let lpFiredAt = 0;               // 마지막 발동 시각
+let lpLastTouchAt = 0;           // 마지막 터치 시각 (터치 뒤 따라오는 마우스 이벤트 무시)
 
 function encodeShareData(items) {
   const minimal = items.map(x => ({ t: x.title, m: x.memo || "", a: x.lat, o: x.lng }));
@@ -873,6 +949,7 @@ window.addEventListener("resize", relayoutMap);
 syncPanelLabels();
 
 async function initDataAndRender() {
+  closeLongPressPopup();
   isSharedView = false;
   document.getElementById("shareBanner").classList.remove("open");
   document.getElementById("shareLinkBtn").style.display = "";
@@ -973,8 +1050,13 @@ if (typeof kakao === "undefined" || !kakao.maps) {
     if (distMode) hideDistPreview();
   });
   container.addEventListener("contextmenu", function(e) {
-    if (distMode) e.preventDefault();
+    // 거리 측정 중 우클릭, 모바일 롱프레스 중 브라우저 메뉴는 막는다.
+    if (distMode || Date.now() - lpLastTouchAt < 1500) e.preventDefault();
   });
+
+  // 지도가 드래그되기 시작하면 롱프레스 대기는 취소한다.
+  kakao.maps.event.addListener(map, "dragstart", function() { lpCancel(); });
+  initLongPress();
 
   initDataAndRender();
   window.addEventListener("hashchange", initDataAndRender);
@@ -1315,106 +1397,358 @@ document.getElementById("textBulkBtn").addEventListener("click", async () => {
   }
 });
 
-document.getElementById("excelBtn").addEventListener("click", () => {
-  if (typeof XLSX === "undefined") {
-    alert("엑셀 라이브러리를 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
-    return;
-  }
-  document.getElementById("excelInput").click();
+/* ===== 내 지도 저장하기 / 지도 불러오기 (JSON) ===== */
+document.getElementById("saveMapBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(saved, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "markers.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 });
 
-document.getElementById("excelInput").addEventListener("change", async function(e) {
+document.getElementById("loadMapBtn").addEventListener("click", () => {
+  document.getElementById("loadMapInput").click();
+});
+
+document.getElementById("loadMapInput").addEventListener("change", async function(e) {
   const file = e.target.files[0];
   e.target.value = "";
   if (!file) return;
-
   const statusEl = document.getElementById("uploadStatus");
   statusEl.style.display = "block";
-  statusEl.textContent = "엑셀 파일을 읽는 중...";
-
+  statusEl.textContent = "지도 파일을 읽는 중...";
   try {
-    const buf = await file.arrayBuffer();
-    const wb = XLSX.read(buf, { type: "array" });
-    const sheet = wb.Sheets[wb.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-    if (!rows.length) {
-      statusEl.textContent = "빈 시트입니다.";
-      return;
-    }
-
-    const first = rows[0].map(c => String(c).trim());
-    let addrIdx = first.findIndex(h => h.includes("주소") || h.toLowerCase() === "address");
-    let nameIdx = first.findIndex(h => h.includes("마커") || h.includes("이름") || h.toLowerCase() === "name" || h.toLowerCase() === "title");
-    let memoIdx = first.findIndex(h => h.includes("메모") || h.toLowerCase() === "memo");
-    let startRow = 1;
-    if (addrIdx === -1 && nameIdx === -1) {
-      addrIdx = 0; nameIdx = 1; memoIdx = 2; startRow = 0;
-    } else {
-      if (addrIdx === -1) addrIdx = 0;
-      if (nameIdx === -1) nameIdx = 1;
-      if (memoIdx === -1) memoIdx = 2;
-    }
-
-    const targets = [];
-    for (let i = startRow; i < rows.length; i++) {
-      const r = rows[i];
-      const addr = String(r[addrIdx] || "").trim();
-      if (!addr) continue;
-      const title = String(r[nameIdx] || "").trim() || addr;
-      const memo = String(r[memoIdx] || "").trim();
-      targets.push({ addr, title, memo });
-    }
-
-    if (!targets.length) {
-      statusEl.textContent = "추가할 주소 행을 찾지 못했습니다.";
-      return;
-    }
-
-    let okCount = 0;
-    const failed = [];
-    for (let i = 0; i < targets.length; i++) {
-      statusEl.textContent = `좌표 변환 중... (${i + 1}/${targets.length})`;
-      const t = targets[i];
-      const coord = await geocodeOne(t.addr);
-      if (coord) {
-        saved.unshift({
-          id: Date.now() + i,
-          title: t.title,
-          memo: t.memo ? `${t.memo} (${t.addr})` : t.addr,
-          lat: coord.lat,
-          lng: coord.lng,
-          share: true
-        });
-        okCount++;
-      } else {
-        failed.push(t.title + " [" + t.addr + "]");
-      }
-      await new Promise(r => setTimeout(r, 80));
-    }
-
+    const text = await file.text();
+    let data = JSON.parse(text);
+    if (data && !Array.isArray(data) && Array.isArray(data.markers)) data = data.markers;
+    if (data && !Array.isArray(data) && Array.isArray(data.items)) data = data.items;
+    if (!Array.isArray(data)) throw new Error("마커 목록(JSON 배열) 형식이 아닙니다.");
+    const items = data.map((x, i) => {
+      const title = String((x && (x.title ?? x.name)) || "").trim() || "장소";
+      const lat = Number(x && (x.lat ?? x.y ?? x.a));
+      const lng = Number(x && (x.lng ?? x.x ?? x.o));
+      return {
+        id: Date.now() + i,
+        title,
+        memo: String((x && x.memo) || ""),
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        share: x && x.share === false ? false : true
+      };
+    }).filter(x => Number.isFinite(x.lat) && Number.isFinite(x.lng));
+    if (!items.length) throw new Error("불러올 수 있는 마커가 없습니다.");
+    const existingKeys = new Set(saved.map(x => x.title + "|" + x.lat + "|" + x.lng));
+    let added = 0;
+    items.forEach(it => {
+      const key = it.title + "|" + it.lat + "|" + it.lng;
+      if (existingKeys.has(key)) return;
+      existingKeys.add(key);
+      saved.unshift(it);
+      added++;
+    });
     saveStore();
     viewMarkers = saved;
+    isSharedView = false;
+    document.getElementById("shareBanner").classList.remove("open");
+    document.getElementById("shareLinkBtn").style.display = "";
     renderAll(true);
-    statusEl.textContent = `완료: ${okCount}건 추가됨` + (failed.length ? ` · 실패 ${failed.length}건` : "");
-    if (failed.length) {
-      alert("주소를 찾지 못한 항목:\n" + failed.join("\n"));
-    }
+    statusEl.textContent = `지도 불러오기 완료: ${added}개 추가` +
+      (items.length - added ? ` · 이미 있는 마커 ${items.length - added}개 건너뜀` : "") +
+      ` (전체 ${saved.length}개)`;
+    nbToast("📂 지도 불러오기 완료 · " + added + "개 추가");
   } catch (err) {
-    statusEl.textContent = "오류: " + err.message;
+    statusEl.textContent = "지도 불러오기 오류: " + err.message;
   }
 });
 
-document.getElementById("sampleBtn").addEventListener("click", () => {
-  if (typeof XLSX === "undefined") return;
-  const ws = XLSX.utils.aoa_to_sheet([
-    ["주소", "마커이름", "메모"],
-    ["경기도 수원시 팔달구 효원로 241", "수원시청", "주차 가능"],
-    ["경기도 용인시 기흥구 서천동 201", "서천동 예시", "점검 매장"]
-  ]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "마커목록");
-  XLSX.writeFile(wb, "마커_업로드_양식.xlsx");
-});
+/* ===== 롱프레스(오래 누르기) → 주소 팝업 · 마커 목록 추가 ===== */
+function lpBlocked() {
+  return !map || distMode || roadviewMode || isSharedView;
+}
+
+function lpIgnoreTarget(t) {
+  if (!t || !t.closest) return false;
+  if (t.closest(".sr-pin-wrap, .nb-info-wrap, .nb-pin-wrap, .ly-pin-wrap, .ly-info-wrap, .dist-sum-wrap, .lp-pop-wrap, .lp-pin-wrap")) return true;
+  if (t.closest("button, a, input, textarea, select, label")) return true;
+  return false;
+}
+
+function lpCancel() {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+  lpStartPoint = null;
+}
+
+function lpBegin(cx, cy) {
+  lpCancel();
+  if (lpBlocked()) return;
+  if (!lpContainer) return;
+  const rect = lpContainer.getBoundingClientRect();
+  const px = cx - rect.left;
+  const py = cy - rect.top;
+  if (px < 0 || py < 0 || px > rect.width || py > rect.height) return;
+  lpStartPoint = { x: cx, y: cy, px, py };
+  lpTimer = setTimeout(() => {
+    lpTimer = null;
+    const sp = lpStartPoint;
+    lpStartPoint = null;
+    if (!sp) return;
+    lpFireAtPoint(sp.px, sp.py);
+  }, LONGPRESS_MS);
+}
+
+function lpMove(cx, cy) {
+  if (!lpTimer || !lpStartPoint) return;
+  if (Math.hypot(cx - lpStartPoint.x, cy - lpStartPoint.y) > LONGPRESS_MOVE_PX) lpCancel();
+}
+
+function lpEnd() {
+  lpCancel();
+}
+
+function lpFireAtPoint(px, py) {
+  if (lpBlocked()) return;
+  let latlng = null;
+  try {
+    latlng = map.getProjection().coordsFromContainerPoint(new kakao.maps.Point(px, py));
+  } catch (_) {}
+  if (latlng) lpFire(latlng);
+}
+
+function lpFire(latlng) {
+  if (lpBlocked()) return;
+  closeLongPressPopup();
+  closeNearbyInfo();
+  closeLayerInfo();
+  closeSearchInfo();
+  if (infowindow) infowindow.close();
+  lpFiredAt = Date.now();
+  lpPressLatLng = latlng;
+
+  // 임시 핀
+  const pinEl = document.createElement("div");
+  pinEl.className = "lp-pin-wrap";
+  pinEl.innerHTML = '<div class="lp-pin"></div>';
+  lpTempPin = new kakao.maps.CustomOverlay({
+    map: map,
+    position: latlng,
+    content: pinEl,
+    xAnchor: 0.5,
+    yAnchor: 1,
+    zIndex: 24,
+    clickable: false
+  });
+
+  // 주소 조회 전 로딩 팝업
+  showLongPressPopup(latlng, null);
+
+  const lat = latlng.getLat();
+  const lng = latlng.getLng();
+  try {
+    geocoder.coord2Address(lng, lat, function(result, status) {
+      if (!lpPopup || !lpPressLatLng) return;
+      if (Math.abs(lpPressLatLng.getLat() - lat) > 1e-9 || Math.abs(lpPressLatLng.getLng() - lng) > 1e-9) return;
+      let road = "", jibun = "", building = "";
+      if (status === kakao.maps.services.Status.OK && result && result.length) {
+        const r = result[0];
+        if (r.road_address) {
+          road = r.road_address.address_name || "";
+          building = r.road_address.building_name || "";
+        }
+        if (r.address) jibun = r.address.address_name || "";
+      }
+      showLongPressPopup(latlng, { road, jibun, building });
+    });
+  } catch (_) {
+    showLongPressPopup(latlng, { road: "", jibun: "", building: "" });
+  }
+}
+
+function showLongPressPopup(latlng, addr) {
+  if (lpPopup) { lpPopup.setMap(null); lpPopup = null; }
+  const lat = latlng.getLat();
+  const lng = latlng.getLng();
+
+  const wrap = document.createElement("div");
+  wrap.className = "lp-pop-wrap";
+  const card = document.createElement("div");
+  card.className = "lp-pop-card";
+  wrap.appendChild(card);
+
+  const head =
+    '<div class="lp-pop-head">' +
+      '<span class="lp-pop-title">📍 이 위치 주소</span>' +
+      '<button type="button" class="lp-pop-x" aria-label="닫기" title="닫기">✕</button>' +
+    '</div>';
+
+  if (!addr) {
+    card.innerHTML = head + '<div class="lp-loading">주소를 확인하는 중…</div>';
+  } else {
+    const road = addr.road || "";
+    const jibun = addr.jibun || "";
+    const defaultName = road || jibun || "선택한 위치";
+    card.innerHTML =
+      head +
+      '<div class="lp-addr-box">' +
+        (road ? '<div class="lp-addr lp-addr-road"><span class="lp-addr-lbl">도로명</span>' + escapeHtml(road) + '</div>' : '') +
+        (jibun ? '<div class="lp-addr lp-addr-jibun"><span class="lp-addr-lbl">지번</span>' + escapeHtml(jibun) + '</div>' : '') +
+        (!road && !jibun ? '<div class="lp-addr lp-addr-jibun">주소 정보를 찾지 못했습니다. 좌표로 마커를 추가할 수 있습니다.</div>' : '') +
+        (addr.building && road && road.indexOf(addr.building) === -1 ? '<div class="lp-addr lp-addr-jibun"><span class="lp-addr-lbl">건물</span>' + escapeHtml(addr.building) + '</div>' : '') +
+        '<div class="lp-addr-coord">' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</div>' +
+      '</div>' +
+      '<div class="lp-fields">' +
+        '<label class="lp-label" for="lpNameInput">마커 이름</label>' +
+        '<input class="lp-input" id="lpNameInput" type="text" autocomplete="off" value="' + escapeHtml(defaultName) + '" placeholder="마커 이름">' +
+        '<label class="lp-label" for="lpMemoInput">메모 (선택)</label>' +
+        '<input class="lp-input" id="lpMemoInput" type="text" autocomplete="off" placeholder="메모">' +
+      '</div>' +
+      '<div class="lp-btns">' +
+        '<button type="button" class="lp-btn-cancel">취소</button>' +
+        '<button type="button" class="lp-btn-add">📌 마커 목록에 추가</button>' +
+      '</div>';
+  }
+
+  // 팝업 안의 클릭·터치가 지도로 번지지 않게 막는다.
+  ["click", "mousedown", "touchstart", "pointerdown"].forEach(evt => {
+    card.addEventListener(evt, e => e.stopPropagation(), evt === "touchstart" ? { passive: true } : undefined);
+  });
+
+  const xBtn = card.querySelector(".lp-pop-x");
+  if (xBtn) xBtn.addEventListener("click", e => { e.stopPropagation(); closeLongPressPopup(); });
+  const cancelBtn = card.querySelector(".lp-btn-cancel");
+  if (cancelBtn) cancelBtn.addEventListener("click", e => { e.stopPropagation(); closeLongPressPopup(); });
+  const addBtn = card.querySelector(".lp-btn-add");
+  if (addBtn) addBtn.addEventListener("click", e => { e.stopPropagation(); addLongPressMarker(latlng, card); });
+
+  // 팝업 위치: 위/아래 공간과 좌우 가장자리를 보고 고른다.
+  let below = false;
+  let xAnchor = 0.5;
+  let arrowLeft = "50%";
+  let cp = null;
+  let W = 0;
+  try {
+    cp = map.getProjection().containerPointFromCoords(latlng);
+    W = lpContainer.clientWidth || 0;
+    const H = lpContainer.clientHeight || 0;
+    const mapRect = lpContainer.getBoundingClientRect();
+    const stack = document.getElementById("nbStack");
+    let topInset = 10;
+    if (stack && !stack.classList.contains("hidden")) {
+      topInset = Math.max(10, stack.getBoundingClientRect().bottom - mapRect.top + 8);
+    }
+    const spaceAbove = cp.y - topInset - 34;
+    const spaceBelow = H - cp.y - 26;
+    below = spaceBelow > spaceAbove;
+    const avail = below ? spaceBelow : spaceAbove;
+    card.style.maxHeight = Math.max(150, Math.min(330, avail)) + "px";
+  } catch (_) {}
+
+  if (below) wrap.classList.add("below");
+
+  // 카드 실제 폭을 재서(잠시 문서에 붙여 측정) 화면 가장자리 밖으로 넘치지 않도록 xAnchor를 맞춘다.
+  try {
+    if (cp && W > 0) {
+      wrap.style.cssText = "position:absolute;left:-9999px;top:-9999px;visibility:hidden;";
+      document.body.appendChild(wrap);
+      const cardW = card.getBoundingClientRect().width || 0;
+      document.body.removeChild(wrap);
+      wrap.style.cssText = "";
+      if (cardW > 0) {
+        const edge = 8;
+        if (cardW >= W - edge * 2) {
+          xAnchor = 0.5;
+          arrowLeft = "50%";
+        } else {
+          const lo = Math.max(0, (cp.x + cardW - (W - edge)) / cardW);
+          const hi = Math.min(1, (cp.x - edge) / cardW);
+          xAnchor = lo <= hi ? Math.min(hi, Math.max(lo, 0.5)) : 0.5;
+          const left = cp.x - xAnchor * cardW;
+          const arrowX = Math.max(14, Math.min(cardW - 14, cp.x - left));
+          arrowLeft = Math.round(arrowX) + "px";
+        }
+      }
+    }
+  } catch (_) {}
+  wrap.style.setProperty("--lp-arrow", arrowLeft);
+
+  lpPopup = new kakao.maps.CustomOverlay({
+    map: map,
+    position: latlng,
+    content: wrap,
+    xAnchor: xAnchor,
+    yAnchor: below ? 0 : 1,
+    zIndex: 33,
+    clickable: true
+  });
+}
+
+function closeLongPressPopup() {
+  if (lpTempPin) { lpTempPin.setMap(null); lpTempPin = null; }
+  if (lpPopup) { lpPopup.setMap(null); lpPopup = null; }
+  lpPressLatLng = null;
+}
+
+function addLongPressMarker(latlng, card) {
+  const nameEl = card.querySelector("#lpNameInput");
+  const memoEl = card.querySelector("#lpMemoInput");
+  const title = (nameEl && nameEl.value ? nameEl.value.trim() : "") || "선택한 위치";
+  const memo = memoEl && memoEl.value ? memoEl.value.trim() : "";
+  const lat = Number(latlng.getLat().toFixed(6));
+  const lng = Number(latlng.getLng().toFixed(6));
+  const dup = saved.some(x => x.title === title && Math.abs(x.lat - lat) < 0.00001 && Math.abs(x.lng - lng) < 0.00001);
+  if (dup) {
+    nbToast("이미 내 지도에 같은 마커가 있어요");
+    return;
+  }
+  saved.unshift({ id: Date.now(), title, memo, lat, lng, share: true });
+  saveStore();
+  viewMarkers = saved;
+  renderAll(false);
+  closeLongPressPopup();
+  nbToast("✅ 마커 목록에 추가했어요 · " + title);
+}
+
+function initLongPress() {
+  lpContainer = document.getElementById("map");
+  if (!lpContainer) return;
+
+  // PC: 마우스 누르고 있기 (capture 단계로 받아 지도 내부 처리와 무관하게 감지)
+  lpContainer.addEventListener("mousedown", function(e) {
+    if (e.button !== 0) return;
+    if (Date.now() - lpLastTouchAt < 800) return;
+    if (lpIgnoreTarget(e.target)) return;
+    lpBegin(e.clientX, e.clientY);
+  }, true);
+  lpContainer.addEventListener("mousemove", function(e) {
+    if (Date.now() - lpLastTouchAt < 800) return;
+    lpMove(e.clientX, e.clientY);
+  }, true);
+  lpContainer.addEventListener("mouseup", lpEnd, true);
+  lpContainer.addEventListener("mouseleave", lpEnd, true);
+
+  // 모바일: 손가락 누르고 있기 (지도 드래그·줌을 막지 않도록 passive)
+  lpContainer.addEventListener("touchstart", function(e) {
+    lpLastTouchAt = Date.now();
+    if (e.touches.length !== 1) { lpCancel(); return; }
+    if (lpIgnoreTarget(e.target)) return;
+    const t = e.touches[0];
+    lpBegin(t.clientX, t.clientY);
+  }, { passive: true, capture: true });
+  lpContainer.addEventListener("touchmove", function(e) {
+    lpLastTouchAt = Date.now();
+    if (e.touches.length !== 1) { lpCancel(); return; }
+    const t = e.touches[0];
+    lpMove(t.clientX, t.clientY);
+  }, { passive: true, capture: true });
+  lpContainer.addEventListener("touchend", function() {
+    lpLastTouchAt = Date.now();
+    lpEnd();
+  }, { passive: true, capture: true });
+  lpContainer.addEventListener("touchcancel", function() {
+    lpLastTouchAt = Date.now();
+    lpEnd();
+  }, { passive: true, capture: true });
+}
 
 document.getElementById("rvCloseBtn").addEventListener("click", () => {
   document.getElementById("rvModal").classList.remove("open");
@@ -1426,6 +1760,7 @@ document.getElementById("rvFab").addEventListener("click", toggleRoadviewMode);
 function toggleRoadviewMode() {
   if (!map) return;
   const willBeRoadview = !roadviewMode;
+  if (willBeRoadview) closeLongPressPopup();
   if (willBeRoadview && (distMode || distSummaryOverlay || distPolyline)) {
     // 로드뷰 모드로 들어가면 거리 측정은 정리한다.
     distMode = false;
@@ -2732,6 +3067,7 @@ function cancelDistanceMode() {
 function startDistanceMode() {
   if (!map) return;
   if (roadviewMode) toggleRoadviewMode();
+  closeLongPressPopup();
   clearDistanceMeasure();
   distMode = true;
   syncDistanceModeUI();
@@ -2827,14 +3163,6 @@ document.getElementById("distClearBtn").addEventListener("click", () => {
   updateDistanceUI();
 });
 document.getElementById("distDoneBtn").addEventListener("click", finishDistanceMeasure);
-
-document.getElementById("exportBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify(saved, null, 2)], { type: "application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "markers.json";
-  a.click();
-});
 
 document.getElementById("clearBtn").addEventListener("click", () => {
   if (!saved.length) return;
