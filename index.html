@@ -258,6 +258,82 @@
   }
   .nb-toast.open { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* ===== 거리 측정(줄자) ===== */
+  .map-wrap.dist-active .map-fab-group { display: none; }
+  .map-wrap.dist-active .panel-restore { display: none; }
+  .map-wrap.dist-active .nb-toast { bottom: 148px; }
+  .dist-panel {
+    display: none; position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+    width: calc(100% - 16px); max-width: 440px; z-index: 27; box-sizing: border-box;
+    background: rgba(255,255,255,0.98); border: 1px solid rgba(0,0,0,0.08);
+    border-radius: 14px; box-shadow: 0 6px 22px rgba(0,0,0,0.24); padding: 10px 12px 11px;
+  }
+  .dist-panel.open { display: block; }
+  .dist-panel-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .dist-panel-info { min-width: 0; }
+  .dist-panel-total { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.25; word-break: break-all; }
+  .dist-panel-sub { font-size: 12px; color: #4b5563; font-weight: 600; margin-top: 2px; line-height: 1.45; word-break: break-all; }
+  .dist-panel-x {
+    flex-shrink: 0; width: 34px; height: 34px; border-radius: 8px; border: 1px solid #e5e7eb;
+    background: #f9fafb; color: #6b7280; font-size: 14px; font-weight: 800; cursor: pointer; font-family: inherit;
+  }
+  .dist-panel-x:active { background: #e5e7eb; }
+  .dist-btns { display: flex; gap: 6px; margin-top: 9px; }
+  .dist-btn {
+    flex: 1; min-width: 0; min-height: 44px; padding: 8px 4px; border-radius: 10px; border: 1px solid #d1d5db;
+    background: #ffffff; color: #111827; font-size: 13px; font-weight: 700; cursor: pointer;
+    font-family: inherit; white-space: nowrap;
+  }
+  .dist-btn:active { background: #f3f4f6; }
+  .dist-btn:disabled { opacity: 0.4; cursor: default; }
+  .dist-btn.primary { background: #1d4ed8; border-color: #1d4ed8; color: #ffffff; }
+  .dist-btn.primary:active { background: #1e40af; }
+  .dist-btn.danger { color: #b91c1c; border-color: #fecaca; background: #fff5f5; }
+
+  /* 거리 측정 지점 동그라미 + 누적 거리 라벨 (터치는 지도로 통과) */
+  .dist-pt { position: relative; width: 0; height: 0; pointer-events: none; }
+  .dist-pt-dot {
+    position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%;
+    background: #1d4ed8; border: 2.5px solid #ffffff; box-shadow: 0 1px 5px rgba(0,0,0,0.42); box-sizing: border-box;
+  }
+  .dist-pt.first .dist-pt-dot { background: #16a34a; }
+  .dist-pt-label {
+    position: absolute; left: 0; bottom: 11px; transform: translateX(-50%);
+    white-space: nowrap; padding: 2px 7px; border-radius: 999px;
+    background: rgba(17,24,39,0.9); color: #ffffff; font-size: 11px; font-weight: 800;
+    line-height: 1.5; box-shadow: 0 1px 4px rgba(0,0,0,0.28);
+  }
+  .dist-pt.first .dist-pt-label { background: #16a34a; }
+  .dist-pt.last .dist-pt-label { background: #1d4ed8; }
+
+  /* PC 마우스 이동 시 점선 미리보기 라벨 */
+  .dist-live { position: relative; width: 0; height: 0; pointer-events: none; }
+  .dist-live-pill {
+    position: absolute; left: 12px; top: 10px; white-space: nowrap;
+    padding: 3px 8px; border-radius: 999px; background: #ffffff; color: #1d4ed8;
+    border: 1px dashed #2563eb; font-size: 11.5px; font-weight: 800;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+
+  /* 측정 완료 요약 카드 */
+  .dist-sum-wrap { padding-bottom: 16px; pointer-events: none; }
+  .dist-sum-wrap.below { padding-bottom: 0; padding-top: 16px; }
+  .dist-sum-card {
+    position: relative; pointer-events: auto; width: max-content; min-width: 196px; max-width: 240px;
+    background: #ffffff; border: 1px solid rgba(0,0,0,0.08); border-radius: 14px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.28); padding: 11px 13px 12px; font-family: inherit;
+  }
+  .dist-sum-head { font-size: 11.5px; font-weight: 800; color: #1d4ed8; }
+  .dist-sum-total { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; margin-top: 1px; }
+  .dist-sum-rows { margin-top: 6px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; font-weight: 700; color: #374151; }
+  .dist-sum-count { color: #6b7280; font-size: 11.5px; font-weight: 600; }
+  .dist-sum-clear {
+    width: 100%; margin-top: 10px; min-height: 40px; padding: 7px 10px; border-radius: 9px;
+    border: 1px solid #fecaca; background: #fff5f5; color: #b91c1c; font-size: 12.5px; font-weight: 800;
+    cursor: pointer; font-family: inherit;
+  }
+  .dist-sum-clear:active { background: #fee2e2; }
+
   .rv-modal, .edit-modal, .lock-modal {
     display: none; position: fixed; inset: 0; z-index: 100;
   }
@@ -398,6 +474,22 @@
     <div class="map-fab-group">
       <button class="map-fab" id="gpsFab">📡 내 위치</button>
       <button class="map-fab" id="rvFab">🛣️ 로드뷰</button>
+      <button class="map-fab" id="distFab" aria-pressed="false">📏 거리</button>
+    </div>
+
+    <div class="dist-panel" id="distPanel" role="group" aria-label="거리 측정">
+      <div class="dist-panel-top">
+        <div class="dist-panel-info">
+          <div class="dist-panel-total" id="distTotal">📏 거리 측정</div>
+          <div class="dist-panel-sub" id="distSub">지도를 탭해 첫 지점을 찍으세요.</div>
+        </div>
+        <button type="button" class="dist-panel-x" id="distCancelBtn" title="거리 측정 닫기" aria-label="거리 측정 닫기">✕</button>
+      </div>
+      <div class="dist-btns">
+        <button type="button" class="dist-btn" id="distUndoBtn" disabled>↩ 되돌리기</button>
+        <button type="button" class="dist-btn danger" id="distClearBtn" disabled>🗑 지우기</button>
+        <button type="button" class="dist-btn primary" id="distDoneBtn" disabled>✓ 완료</button>
+      </div>
     </div>
 
     <button type="button" class="panel-restore" id="panelRestoreBtn" title="마커 목록 펼치기" aria-label="마커 목록 펼치기">
@@ -452,6 +544,17 @@ let myLocOverlay = null;
 let roadviewMode = false;
 let editingId = null;
 let map, ps, geocoder, infowindow, roadview, rvClient;
+
+/* 거리 측정(줄자) 상태 */
+const DIST_SPEED_WALK = 67;   // 도보 분당 약 67m
+const DIST_SPEED_BIKE = 267;  // 자전거 분당 약 267m
+let distMode = false;         // 지점을 찍는 중인지
+let distPoints = [];          // [{lat,lng} → kakao.maps.LatLng]
+let distPolyline = null;      // 확정 경로 선
+let distPreviewLine = null;   // PC 점선 미리보기
+let distPreviewLabel = null;  // PC 커서 예상 거리 라벨
+let distPointOverlays = [];   // 지점 동그라미 + 누적 거리 라벨
+let distSummaryOverlay = null;
 
 function encodeShareData(items) {
   const minimal = items.map(x => ({ t: x.title, m: x.memo || "", a: x.lat, o: x.lng }));
@@ -690,6 +793,10 @@ if (typeof kakao === "undefined" || !kakao.maps) {
 
   kakao.maps.event.addListener(map, "click", function(mouseEvent) {
     const latlng = mouseEvent.latLng;
+    if (distMode) {
+      addDistancePoint(latlng);
+      return;
+    }
     if (roadviewMode) {
       openRoadview(latlng.getLat(), latlng.getLng(), "선택한 위치 로드뷰");
       return;
@@ -706,6 +813,21 @@ if (typeof kakao === "undefined" || !kakao.maps) {
       lng: Number(latlng.getLng().toFixed(6)),
       share: true
     });
+  });
+
+  // 거리 측정: PC 마우스 이동 시 점선 미리보기, 우클릭으로 측정 완료
+  kakao.maps.event.addListener(map, "mousemove", function(mouseEvent) {
+    if (!distMode || !distPoints.length) return;
+    showDistPreview(mouseEvent.latLng);
+  });
+  kakao.maps.event.addListener(map, "rightclick", function() {
+    if (distMode) finishDistanceMeasure();
+  });
+  container.addEventListener("mouseleave", function() {
+    if (distMode) hideDistPreview();
+  });
+  container.addEventListener("contextmenu", function(e) {
+    if (distMode) e.preventDefault();
   });
 
   initDataAndRender();
@@ -755,18 +877,23 @@ document.getElementById("shareLinkBtn").addEventListener("click", async () => {
 
 function toggleRoadviewMode() {
   if (!map) return;
-  roadviewMode = !roadviewMode;
+  const willBeRoadview = !roadviewMode;
+  if (willBeRoadview && (distMode || distSummaryOverlay || distPolyline)) {
+    // 로드뷰 모드로 들어가면 거리 측정은 정리한다.
+    distMode = false;
+    clearDistanceMeasure();
+  }
+  roadviewMode = willBeRoadview;
   document.getElementById("rvModeBtn").classList.toggle("active", roadviewMode);
   document.getElementById("rvFab").classList.toggle("active", roadviewMode);
   if (roadviewMode) {
     map.addOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
-    document.getElementById("modeHint").textContent = "파란 도로를 클릭하면 로드뷰가 열립니다.";
   } else {
     map.removeOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
-    document.getElementById("modeHint").textContent = "지도를 클릭하면 마커를 추가합니다.";
   }
   // 로드뷰 모드에서는 상단 주변상권 바를 감춰 지도를 가리지 않게 한다.
   document.getElementById("nbStack").classList.toggle("hidden", roadviewMode);
+  syncDistanceModeUI();
 }
 
 function openRoadview(lat, lng, title) {
@@ -1449,6 +1576,302 @@ document.getElementById("nbClearBtn").addEventListener("click", () => {
 document.getElementById("nbRefreshBtn").addEventListener("click", () => {
   if (nbActive) searchNearby(nbActive);
 });
+
+/* ===== 거리 측정(줄자) ===== */
+function distHaversine(a, b) {
+  const R = 6371000;
+  const toRad = d => (d * Math.PI) / 180;
+  const lat1 = a.getLat(), lng1 = a.getLng();
+  const lat2 = b.getLat(), lng2 = b.getLng();
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const s = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+
+function distTotalMeters(points) {
+  let total = 0;
+  for (let i = 1; i < points.length; i++) total += distHaversine(points[i - 1], points[i]);
+  return total;
+}
+
+function formatDistance(m) {
+  if (m < 1000) return Math.round(m) + " m";
+  const km = m / 1000;
+  return (km < 10 ? km.toFixed(2) : km.toFixed(1)) + " km";
+}
+
+function formatTravelTime(m, speed) {
+  const min = m / speed;
+  if (min < 1) return "1분 미만";
+  if (min < 60) return Math.round(min) + "분";
+  const h = Math.floor(min / 60);
+  const mm = Math.round(min % 60);
+  return mm ? h + "시간 " + mm + "분" : h + "시간";
+}
+
+function syncDistanceModeUI() {
+  const fab = document.getElementById("distFab");
+  const mapWrap = document.querySelector(".map-wrap");
+  if (fab) {
+    fab.classList.toggle("active", distMode);
+    fab.setAttribute("aria-pressed", distMode ? "true" : "false");
+  }
+  if (mapWrap) mapWrap.classList.toggle("dist-active", distMode);
+  const panel = document.getElementById("distPanel");
+  if (panel) panel.classList.toggle("open", distMode);
+  const hint = document.getElementById("modeHint");
+  if (hint) {
+    if (distMode) hint.textContent = "지도를 탭해 지점을 찍으면 거리를 잽니다. (PC: 우클릭으로 완료)";
+    else if (roadviewMode) hint.textContent = "파란 도로를 클릭하면 로드뷰가 열립니다.";
+    else hint.textContent = "지도를 클릭하면 마커를 추가합니다.";
+  }
+}
+
+function updateDistanceUI() {
+  const totalEl = document.getElementById("distTotal");
+  const subEl = document.getElementById("distSub");
+  const undoBtn = document.getElementById("distUndoBtn");
+  const clearBtn = document.getElementById("distClearBtn");
+  const doneBtn = document.getElementById("distDoneBtn");
+  if (!totalEl || !subEl) return;
+  const n = distPoints.length;
+  const total = distTotalMeters(distPoints);
+  undoBtn.disabled = n === 0;
+  clearBtn.disabled = n === 0;
+  doneBtn.disabled = n < 2;
+  if (n === 0) {
+    totalEl.textContent = "📏 거리 측정";
+    subEl.textContent = "지도를 탭해 첫 지점을 찍으세요.";
+  } else if (n === 1) {
+    totalEl.textContent = "📏 0 m";
+    subEl.textContent = "다음 지점을 탭하세요. (PC는 마우스 이동으로 예상 거리 표시)";
+  } else {
+    totalEl.textContent = "📏 " + formatDistance(total);
+    subEl.textContent = "🚶 도보 약 " + formatTravelTime(total, DIST_SPEED_WALK) + " · 🚴 자전거 약 " + formatTravelTime(total, DIST_SPEED_BIKE) + " · 지점 " + n + "개";
+  }
+}
+
+function hideDistPreview() {
+  if (distPreviewLine) distPreviewLine.setMap(null);
+  if (distPreviewLabel) distPreviewLabel.setMap(null);
+}
+
+function showDistPreview(cursor) {
+  if (!distMode || !distPoints.length || !map) return;
+  const last = distPoints[distPoints.length - 1];
+  const seg = distHaversine(last, cursor);
+  if (seg < 0.5) { hideDistPreview(); return; }
+  if (!distPreviewLine) {
+    distPreviewLine = new kakao.maps.Polyline({
+      map: map,
+      path: [last, cursor],
+      strokeWeight: 3,
+      strokeColor: "#2563eb",
+      strokeOpacity: 0.75,
+      strokeStyle: "dashed",
+      zIndex: 3
+    });
+  } else {
+    distPreviewLine.setPath([last, cursor]);
+    distPreviewLine.setMap(map);
+  }
+  const total = distTotalMeters(distPoints) + seg;
+  if (!distPreviewLabel) {
+    const wrap = document.createElement("div");
+    wrap.className = "dist-live";
+    const pill = document.createElement("span");
+    pill.className = "dist-live-pill";
+    wrap.appendChild(pill);
+    distPreviewLabel = new kakao.maps.CustomOverlay({
+      map: map,
+      position: cursor,
+      content: wrap,
+      xAnchor: 0,
+      yAnchor: 0,
+      zIndex: 9,
+      clickable: false
+    });
+    distPreviewLabel._pill = pill;
+  } else {
+    distPreviewLabel.setPosition(cursor);
+    distPreviewLabel.setMap(map);
+  }
+  distPreviewLabel._pill.textContent = "+" + formatDistance(seg) + " · 합계 " + formatDistance(total);
+}
+
+function renderDistance() {
+  if (!map) return;
+  distPointOverlays.forEach(o => o.setMap(null));
+  distPointOverlays = [];
+
+  if (!distPoints.length) {
+    if (distPolyline) { distPolyline.setMap(null); distPolyline = null; }
+    return;
+  }
+
+  if (!distPolyline) {
+    distPolyline = new kakao.maps.Polyline({
+      map: map,
+      path: distPoints.slice(),
+      strokeWeight: 4,
+      strokeColor: "#1d4ed8",
+      strokeOpacity: 0.85,
+      strokeStyle: "solid",
+      zIndex: 4
+    });
+  } else {
+    distPolyline.setPath(distPoints.slice());
+  }
+
+  let acc = 0;
+  distPoints.forEach((pt, idx) => {
+    if (idx > 0) acc += distHaversine(distPoints[idx - 1], pt);
+    const wrap = document.createElement("div");
+    const isLast = idx === distPoints.length - 1;
+    wrap.className = "dist-pt" + (idx === 0 ? " first" : "") + (isLast ? " last" : "");
+    const label = document.createElement("span");
+    label.className = "dist-pt-label";
+    label.textContent = idx === 0 ? "출발" : formatDistance(acc);
+    const dot = document.createElement("span");
+    dot.className = "dist-pt-dot";
+    wrap.appendChild(label);
+    wrap.appendChild(dot);
+    const ov = new kakao.maps.CustomOverlay({
+      map: map,
+      position: pt,
+      content: wrap,
+      xAnchor: 0.5,
+      yAnchor: 0.5,
+      zIndex: isLast ? 8 : 6,
+      clickable: false
+    });
+    distPointOverlays.push(ov);
+  });
+}
+
+function resetDistanceDrawing() {
+  hideDistPreview();
+  distPoints = [];
+  if (distPolyline) { distPolyline.setMap(null); distPolyline = null; }
+  distPointOverlays.forEach(o => o.setMap(null));
+  distPointOverlays = [];
+}
+
+function clearDistanceMeasure() {
+  resetDistanceDrawing();
+  if (distSummaryOverlay) {
+    distSummaryOverlay.setMap(null);
+    distSummaryOverlay = null;
+  }
+  updateDistanceUI();
+}
+
+function cancelDistanceMode() {
+  distMode = false;
+  clearDistanceMeasure();
+  syncDistanceModeUI();
+}
+
+function startDistanceMode() {
+  if (!map) return;
+  if (roadviewMode) toggleRoadviewMode();
+  clearDistanceMeasure();
+  distMode = true;
+  syncDistanceModeUI();
+  updateDistanceUI();
+}
+
+function addDistancePoint(latlng) {
+  if (!distMode || !map) return;
+  hideDistPreview();
+  if (distPoints.length) {
+    // 같은 자리를 두 번 탭한 경우(0.5m 미만)는 중복 지점으로 보지 않는다.
+    const d = distHaversine(distPoints[distPoints.length - 1], latlng);
+    if (d < 0.5) return;
+  }
+  distPoints.push(latlng);
+  renderDistance();
+  updateDistanceUI();
+}
+
+function undoDistancePoint() {
+  if (!distMode || !distPoints.length) return;
+  hideDistPreview();
+  distPoints.pop();
+  renderDistance();
+  updateDistanceUI();
+}
+
+function finishDistanceMeasure() {
+  if (!distMode) return;
+  if (distPoints.length < 2) {
+    nbToast("거리를 재려면 지점을 두 곳 이상 찍어 주세요");
+    return;
+  }
+  hideDistPreview();
+  distMode = false;
+  syncDistanceModeUI();
+
+  const total = distTotalMeters(distPoints);
+  const last = distPoints[distPoints.length - 1];
+
+  const wrap = document.createElement("div");
+  const card = document.createElement("div");
+  card.className = "dist-sum-card";
+  card.innerHTML =
+    '<div class="dist-sum-head">📏 거리 측정 결과</div>' +
+    '<div class="dist-sum-total">' + formatDistance(total) + '</div>' +
+    '<div class="dist-sum-rows">' +
+      '<span>🚶 도보 약 ' + formatTravelTime(total, DIST_SPEED_WALK) + '</span>' +
+      '<span>🚴 자전거 약 ' + formatTravelTime(total, DIST_SPEED_BIKE) + '</span>' +
+      '<span class="dist-sum-count">지점 ' + distPoints.length + '개</span>' +
+    '</div>' +
+    '<button type="button" class="dist-sum-clear">🗑 지우기</button>';
+
+  // 카드 클릭이 지도 클릭(마커 추가)으로 번지지 않게 막는다.
+  ["click", "mousedown", "touchstart"].forEach(evt => {
+    card.addEventListener(evt, e => e.stopPropagation(), evt === "touchstart" ? { passive: true } : undefined);
+  });
+  card.querySelector(".dist-sum-clear").addEventListener("click", (e) => {
+    e.stopPropagation();
+    clearDistanceMeasure();
+  });
+
+  // 지점이 화면 위쪽에 있으면 요약 카드를 아래로 뒤집어 화면 밖으로 나가지 않게 한다.
+  let below = false;
+  try {
+    const cp = map.getProjection().containerPointFromCoords(last);
+    below = cp.y < 230;
+  } catch (_) {}
+  wrap.className = "dist-sum-wrap" + (below ? " below" : "");
+  wrap.appendChild(card);
+
+  distSummaryOverlay = new kakao.maps.CustomOverlay({
+    map: map,
+    position: last,
+    content: wrap,
+    xAnchor: 0.5,
+    yAnchor: below ? 0 : 1,
+    zIndex: 31,
+    clickable: true
+  });
+  updateDistanceUI();
+}
+
+document.getElementById("distFab").addEventListener("click", () => {
+  if (distMode) cancelDistanceMode();
+  else startDistanceMode();
+});
+document.getElementById("distCancelBtn").addEventListener("click", cancelDistanceMode);
+document.getElementById("distUndoBtn").addEventListener("click", undoDistancePoint);
+document.getElementById("distClearBtn").addEventListener("click", () => {
+  // 측정 모드는 그대로 두고 찍은 지점만 지운다.
+  resetDistanceDrawing();
+  updateDistanceUI();
+});
+document.getElementById("distDoneBtn").addEventListener("click", finishDistanceMeasure);
 
 document.getElementById("exportBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(saved, null, 2)], { type: "application/json" });
