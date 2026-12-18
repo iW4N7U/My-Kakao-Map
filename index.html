@@ -258,6 +258,80 @@
   }
   .nb-toast.open { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+  /* ===== 담배·안전상비의약품 레이어 (경기도 공공데이터) ===== */
+  .nb-pill.nb-layer.active { color: #ffffff; }
+  .nb-pill.nb-layer.tobacco.active { background: #7c2d12; border-color: #7c2d12; }
+  .nb-pill.nb-layer.medicine.active { background: #065f46; border-color: #065f46; }
+  .nb-pill.nb-layer.loading { opacity: 0.65; }
+  .ly-status { border-radius: 12px; line-height: 1.35; text-align: left; max-width: 100%; font-weight: 700; }
+
+  .ly-pin-wrap { position: relative; width: 28px; height: 34px; }
+  .ly-pin-wrap.dual { width: 50px; }
+  .ly-pin {
+    position: absolute; top: 0; left: 0;
+    display: flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid #ffffff; box-shadow: 0 2px 7px rgba(0,0,0,0.32);
+    font-size: 13px; line-height: 1; cursor: pointer;
+  }
+  .ly-pin.tb { background: #7c2d12; }
+  .ly-pin.md { background: #065f46; }
+  .ly-pin::after {
+    content: ""; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-top: 6px solid #7c2d12;
+  }
+  .ly-pin.md::after { border-top-color: #065f46; }
+  .ly-pin.dual { width: 50px; border-radius: 999px; padding: 0; overflow: hidden; }
+  .ly-pin.dual::after { display: none; }
+  .ly-half { flex: 1 1 50%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .ly-half.tb { background: #7c2d12; }
+  .ly-half.md { background: #065f46; }
+  .ly-pin-count {
+    position: absolute; top: -5px; right: -6px; z-index: 2;
+    min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+    background: #111827; color: #ffffff; border: 1.5px solid #ffffff;
+    font-size: 10px; font-weight: 800; line-height: 13px; text-align: center; box-sizing: border-box;
+    pointer-events: none;
+  }
+  .ly-info-wrap { padding-bottom: 34px; }
+  .ly-info-wrap.below { padding-bottom: 0; padding-top: 14px; }
+  .ly-info-card {
+    position: relative; width: max-content; min-width: 212px; max-width: 272px;
+    background: #ffffff; border: 1px solid rgba(0,0,0,0.07); border-radius: 12px;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.26);
+  }
+  .ly-info-card::after {
+    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent;
+  }
+  .ly-info-wrap:not(.below) .ly-info-card::after { bottom: -8px; border-top: 8px solid #ffffff; }
+  .ly-info-wrap.below .ly-info-card::after { top: -8px; border-bottom: 8px solid #ffffff; }
+  .ly-info-card .nb-info-x { z-index: 3; }
+  .ly-info-scroll { padding: 9px 12px 10px; max-height: 300px; overflow-y: auto; font-size: 12.5px; line-height: 1.45; }
+  .ly-sec + .ly-sec { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e5e7eb; }
+  .ly-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; padding-right: 16px; }
+  .ly-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 800; color: #ffffff; padding: 2px 8px; border-radius: 999px;
+  }
+  .ly-chip.tobacco { background: #7c2d12; }
+  .ly-chip.medicine { background: #065f46; }
+  .ly-sec-count { font-size: 11px; color: #6b7280; font-weight: 700; white-space: nowrap; }
+  .ly-item { padding: 5px 0 3px; }
+  .ly-item + .ly-item { border-top: 1px solid #f3f4f6; }
+  .ly-item-name { font-size: 13px; font-weight: 800; word-break: break-all; }
+  .ly-item-addr { font-size: 11.5px; color: #4b5563; margin-top: 2px; word-break: break-all; }
+  .ly-item-date { font-size: 11.5px; color: #374151; margin-top: 2px; }
+  .ly-item-date b { color: #111827; font-weight: 800; }
+  .ly-item-acts { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+  .ly-act-btn {
+    border: none; border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+  }
+  .ly-act-save { background: #1d4ed8; color: #ffffff; }
+  .ly-act-rv { background: #dbeafe; color: #1d4ed8; }
+
   /* ===== 거리 측정(줄자) ===== */
   .map-wrap.dist-active .map-fab-group { display: none; }
   .map-wrap.dist-active .panel-restore { display: none; }
@@ -456,6 +530,8 @@
           <button type="button" class="nb-pill" data-code="OL7"><span class="nb-emoji">⛽</span>주유소</button>
           <button type="button" class="nb-pill" data-code="PK6"><span class="nb-emoji">🅿️</span>주차장</button>
           <button type="button" class="nb-pill nb-kw" id="nbKwBtn"><span class="nb-emoji">🔍</span>키워드</button>
+          <button type="button" class="nb-pill nb-layer tobacco" id="lyTobaccoBtn" aria-pressed="false"><span class="nb-emoji">🚬</span>담배</button>
+          <button type="button" class="nb-pill nb-layer medicine" id="lyMedicineBtn" aria-pressed="false"><span class="nb-emoji">💊</span>의약품</button>
         </div>
         <button type="button" class="nb-pill nb-clear" id="nbClearBtn" hidden>✕</button>
       </div>
@@ -465,6 +541,7 @@
       </div>
       <div class="nb-row">
         <span class="nb-status" id="nbStatus" hidden></span>
+        <span class="nb-status ly-status" id="lyStatus" hidden></span>
         <button type="button" class="nb-pill nb-refresh" id="nbRefreshBtn" hidden>🔄 현 지도에서 재검색</button>
       </div>
     </div>
@@ -1433,6 +1510,7 @@ function openNearbyInfo(idx, pinOverlay) {
   const p = nbPlaces[idx];
   if (!p) return;
   closeNearbyInfo();
+  closeLayerInfo();
   if (infowindow) infowindow.close();
 
   const catParts = (p.category_name || "").split(">").map(s => s.trim()).filter(Boolean);
@@ -1576,6 +1654,360 @@ document.getElementById("nbClearBtn").addEventListener("click", () => {
 document.getElementById("nbRefreshBtn").addEventListener("click", () => {
   if (nbActive) searchNearby(nbActive);
 });
+
+/* ===== 담배 · 안전상비의약품 레이어 (경기도 공공데이터 정적 JSON) ===== */
+const LAYER_MAX_MARKERS = 400;
+const LAYER_DEFS = {
+  tobacco: {
+    key: "tobacco", label: "담배", emoji: "🚬", dateLabel: "담배 취득일",
+    url: "./data/tobacco.json", btnId: "lyTobaccoBtn",
+    on: false, status: "idle", rows: null, loading: null
+  },
+  medicine: {
+    key: "medicine", label: "안전상비의약품", emoji: "💊", dateLabel: "안전상비의약품 취득일",
+    url: "./data/medicine.json", btnId: "lyMedicineBtn",
+    on: false, status: "idle", rows: null, loading: null
+  }
+};
+const LAYER_KEYS = ["tobacco", "medicine"];
+let layerOverlays = [];
+let layerInfoOverlay = null;
+let layerRenderQueued = false;
+
+function layerAnyActive() {
+  return LAYER_KEYS.some(k => LAYER_DEFS[k].on);
+}
+
+function layerUpdateButtons() {
+  LAYER_KEYS.forEach(k => {
+    const L = LAYER_DEFS[k];
+    const btn = document.getElementById(L.btnId);
+    if (!btn) return;
+    btn.classList.toggle("active", L.on);
+    btn.classList.toggle("loading", L.status === "loading");
+    btn.setAttribute("aria-pressed", L.on ? "true" : "false");
+  });
+}
+
+function layerLowerBound(rows, lat) {
+  let lo = 0, hi = rows.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (rows[mid].lat < lat) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+
+async function layerToggle(key) {
+  const L = LAYER_DEFS[key];
+  if (L.on) {
+    L.on = false;
+    layerUpdateButtons();
+    closeLayerInfo();
+    renderLayers();
+    return;
+  }
+  L.on = true;
+  layerUpdateButtons();
+  if (!L.rows) await layerLoad(key);
+  if (L.on && L.rows) renderLayers();
+}
+
+function layerLoad(key) {
+  const L = LAYER_DEFS[key];
+  if (L.rows) return Promise.resolve();
+  if (L.loading) return L.loading;
+  L.status = "loading";
+  layerUpdateButtons();
+  nbToast(L.emoji + " " + L.label + " 데이터 불러오는 중…");
+  L.loading = (async () => {
+    try {
+      const res = await fetch(L.url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const raw = await res.json();
+      if (!Array.isArray(raw)) throw new Error("형식 오류");
+      const rows = [];
+      for (let i = 0; i < raw.length; i++) {
+        const r = raw[i];
+        if (!Array.isArray(r)) continue;
+        const lat = Number(r[1]), lng = Number(r[2]);
+        if (!isFinite(lat) || !isFinite(lng)) continue;
+        rows.push({
+          name: String(r[0] == null ? "" : r[0]), lat: lat, lng: lng,
+          date: String(r[3] == null ? "" : r[3]), addr: String(r[4] == null ? "" : r[4])
+        });
+      }
+      rows.sort((a, b) => (a.lat - b.lat) || (a.lng - b.lng));
+      L.rows = rows;
+      L.status = "ready";
+      nbToast(L.emoji + " " + L.label + " " + rows.length.toLocaleString() + "개소 불러오기 완료");
+    } catch (err) {
+      L.status = "error";
+      L.on = false;
+      nbToast(L.emoji + " " + L.label + " 데이터를 불러오지 못했습니다");
+    } finally {
+      L.loading = null;
+      layerUpdateButtons();
+    }
+  })();
+  return L.loading;
+}
+
+function layerCollectInView() {
+  if (!map) return null;
+  const b = map.getBounds();
+  const sw = b.getSouthWest(), ne = b.getNorthEast();
+  const south = sw.getLat(), west = sw.getLng(), north = ne.getLat(), east = ne.getLng();
+  const groups = new Map();
+  const counts = {};
+  let any = false;
+  LAYER_KEYS.forEach(k => {
+    const L = LAYER_DEFS[k];
+    if (!L.on || !L.rows) return;
+    any = true;
+    let count = 0;
+    const rows = L.rows;
+    for (let i = layerLowerBound(rows, south); i < rows.length; i++) {
+      const r = rows[i];
+      if (r.lat > north) break;
+      if (r.lng < west || r.lng > east) continue;
+      count++;
+      const gk = r.lat.toFixed(6) + "," + r.lng.toFixed(6);
+      let g = groups.get(gk);
+      if (!g) { g = { lat: r.lat, lng: r.lng, items: { tobacco: [], medicine: [] } }; groups.set(gk, g); }
+      g.items[k].push(r);
+    }
+    counts[k] = count;
+  });
+  return { groups: groups, counts: counts, any: any };
+}
+
+function renderLayers() {
+  if (!map) return;
+  layerOverlays.forEach(o => o.setMap(null));
+  layerOverlays = [];
+  closeLayerInfo();
+  const statusEl = document.getElementById("lyStatus");
+  if (!layerAnyActive()) {
+    if (statusEl) { statusEl.hidden = true; statusEl.textContent = ""; }
+    return;
+  }
+  const info = layerCollectInView();
+  if (!info) return;
+
+  const all = Array.from(info.groups.values());
+  let shown = all;
+  let capped = false;
+  if (all.length > LAYER_MAX_MARKERS) {
+    capped = true;
+    const c = map.getCenter();
+    const cLat = c.getLat(), cLng = c.getLng();
+    const cosLat = Math.cos(cLat * Math.PI / 180);
+    all.sort((a, b) => {
+      const da = (a.lat - cLat) * (a.lat - cLat) + ((a.lng - cLng) * cosLat) * ((a.lng - cLng) * cosLat);
+      const db = (b.lat - cLat) * (b.lat - cLat) + ((b.lng - cLng) * cosLat) * ((b.lng - cLng) * cosLat);
+      return da - db;
+    });
+    shown = all.slice(0, LAYER_MAX_MARKERS);
+  }
+  shown.forEach(g => layerDrawMarker(g));
+
+  if (statusEl) {
+    const parts = [];
+    let totalInView = 0;
+    LAYER_KEYS.forEach(k => {
+      if (info.counts[k] == null) return;
+      totalInView += info.counts[k];
+      parts.push(LAYER_DEFS[k].emoji + " " + info.counts[k].toLocaleString() + "개소");
+    });
+    let text = parts.join(" · ");
+    if (capped) text += " · 화면 내 " + totalInView.toLocaleString() + "개소 중 " + LAYER_MAX_MARKERS + "곳 표시 (확대 시 전체 확인)";
+    else if (totalInView === 0) text += " · 현재 화면에 없음";
+    else text += " · 화면 내 " + totalInView.toLocaleString() + "개소 표시";
+    statusEl.textContent = text;
+    statusEl.hidden = false;
+  }
+}
+
+function layerDrawMarker(group) {
+  const tb = group.items.tobacco, md = group.items.medicine;
+  const total = tb.length + md.length;
+  const isDual = tb.length > 0 && md.length > 0;
+  const wrap = document.createElement("div");
+  wrap.className = "ly-pin-wrap" + (isDual ? " dual" : "");
+  const pin = document.createElement("div");
+  pin.className = "ly-pin " + (isDual ? "dual" : (tb.length ? "tb" : "md"));
+  if (isDual) {
+    pin.innerHTML = '<span class="ly-half tb">🚬</span><span class="ly-half md">💊</span>';
+  } else {
+    pin.textContent = tb.length ? "🚬" : "💊";
+  }
+  const first = (tb[0] || md[0]).name;
+  pin.title = first + (total > 1 ? " 외 " + (total - 1) + "곳" : "");
+  wrap.appendChild(pin);
+  if (total > 1) {
+    const badge = document.createElement("span");
+    badge.className = "ly-pin-count";
+    badge.textContent = total > 99 ? "99+" : String(total);
+    wrap.appendChild(badge);
+  }
+  const overlay = new kakao.maps.CustomOverlay({
+    map: map,
+    position: new kakao.maps.LatLng(group.lat, group.lng),
+    content: wrap,
+    xAnchor: 0.5,
+    yAnchor: 1,
+    zIndex: 4,
+    clickable: true
+  });
+  pin.addEventListener("click", (e) => {
+    e.stopPropagation();
+    openLayerInfo(group, overlay);
+  });
+  layerOverlays.push(overlay);
+}
+
+function openLayerInfo(group, pinOverlay) {
+  closeNearbyInfo();
+  closeLayerInfo();
+  if (infowindow) infowindow.close();
+  const card = document.createElement("div");
+  card.className = "ly-info-card";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "nb-info-x";
+  closeBtn.textContent = "✕";
+  closeBtn.addEventListener("click", closeLayerInfo);
+  card.appendChild(closeBtn);
+  const scroll = document.createElement("div");
+  scroll.className = "ly-info-scroll";
+  card.appendChild(scroll);
+
+  LAYER_KEYS.forEach(key => {
+    const L = LAYER_DEFS[key];
+    const items = group.items[key].slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    if (!items.length) return;
+    const sec = document.createElement("div");
+    sec.className = "ly-sec";
+    const head = document.createElement("div");
+    head.className = "ly-sec-head";
+    const chip = document.createElement("span");
+    chip.className = "ly-chip " + key;
+    chip.textContent = L.emoji + " " + L.label;
+    const cnt = document.createElement("span");
+    cnt.className = "ly-sec-count";
+    cnt.textContent = items.length + "곳";
+    head.appendChild(chip);
+    head.appendChild(cnt);
+    sec.appendChild(head);
+    items.forEach(it => {
+      const itemEl = document.createElement("div");
+      itemEl.className = "ly-item";
+      const nameEl = document.createElement("div");
+      nameEl.className = "ly-item-name";
+      nameEl.textContent = it.name || "이름 없음";
+      itemEl.appendChild(nameEl);
+      if (it.addr) {
+        const addrEl = document.createElement("div");
+        addrEl.className = "ly-item-addr";
+        addrEl.textContent = "📍 " + it.addr;
+        itemEl.appendChild(addrEl);
+      }
+      const dateEl = document.createElement("div");
+      dateEl.className = "ly-item-date";
+      dateEl.textContent = "📅 " + L.dateLabel + " ";
+      const dateVal = document.createElement("b");
+      dateVal.textContent = it.date || "-";
+      dateEl.appendChild(dateVal);
+      itemEl.appendChild(dateEl);
+      const acts = document.createElement("div");
+      acts.className = "ly-item-acts";
+      if (!isSharedView) {
+        const saveBtn = document.createElement("button");
+        saveBtn.type = "button";
+        saveBtn.className = "ly-act-btn ly-act-save";
+        saveBtn.textContent = "내 지도에 저장";
+        saveBtn.addEventListener("click", (e) => { e.stopPropagation(); layerSaveToMyMap(it, key); });
+        acts.appendChild(saveBtn);
+      }
+      const rvBtn = document.createElement("button");
+      rvBtn.type = "button";
+      rvBtn.className = "ly-act-btn ly-act-rv";
+      rvBtn.textContent = "로드뷰";
+      rvBtn.addEventListener("click", (e) => { e.stopPropagation(); openRoadview(it.lat, it.lng, it.name); });
+      acts.appendChild(rvBtn);
+      itemEl.appendChild(acts);
+      sec.appendChild(itemEl);
+    });
+    scroll.appendChild(sec);
+  });
+
+  ["click", "mousedown", "touchstart"].forEach(evt => {
+    card.addEventListener(evt, e => e.stopPropagation(), evt === "touchstart" ? { passive: true } : undefined);
+  });
+
+  const pos = pinOverlay.getPosition();
+  let below = false;
+  try {
+    const cp = map.getProjection().containerPointFromCoords(pos);
+    below = cp.y < 230;
+  } catch (_) {}
+  const wrap = document.createElement("div");
+  wrap.className = "ly-info-wrap" + (below ? " below" : "");
+  wrap.appendChild(card);
+  layerInfoOverlay = new kakao.maps.CustomOverlay({
+    map: map,
+    position: pos,
+    content: wrap,
+    xAnchor: 0.5,
+    yAnchor: below ? 0 : 1,
+    zIndex: 32,
+    clickable: true
+  });
+}
+
+function closeLayerInfo() {
+  if (layerInfoOverlay) {
+    layerInfoOverlay.setMap(null);
+    layerInfoOverlay = null;
+  }
+}
+
+function layerSaveToMyMap(it, key) {
+  const L = LAYER_DEFS[key];
+  const dup = saved.some(x => x.title === it.name && Math.abs(x.lat - it.lat) < 0.00001 && Math.abs(x.lng - it.lng) < 0.00001);
+  if (dup) {
+    nbToast("이미 내 지도에 저장된 장소예요");
+    return;
+  }
+  const memo = [it.addr, L.dateLabel + " " + (it.date || "-")].filter(Boolean).join(" / ");
+  saved.unshift({
+    id: Date.now(),
+    title: it.name || "장소",
+    memo: memo,
+    lat: it.lat,
+    lng: it.lng,
+    share: true
+  });
+  saveStore();
+  viewMarkers = saved;
+  renderAll(false);
+  nbToast("✅ 내 지도에 저장했어요 · " + (it.name || "장소"));
+}
+
+document.getElementById("lyTobaccoBtn").addEventListener("click", () => layerToggle("tobacco"));
+document.getElementById("lyMedicineBtn").addEventListener("click", () => layerToggle("medicine"));
+if (map) {
+  kakao.maps.event.addListener(map, "idle", () => {
+    if (!layerAnyActive() || layerRenderQueued) return;
+    layerRenderQueued = true;
+    requestAnimationFrame(() => {
+      layerRenderQueued = false;
+      renderLayers();
+    });
+  });
+}
+layerUpdateButtons();
 
 /* ===== 거리 측정(줄자) ===== */
 function distHaversine(a, b) {
