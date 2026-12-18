@@ -1950,7 +1950,7 @@ function openLayerInfo(group, pinOverlay) {
   let below = false;
   try {
     const cp = map.getProjection().containerPointFromCoords(pos);
-    const cont = map.getContainer();
+    const cont = (map.getNode && map.getNode()) || document.getElementById("map");
     const mapRect = cont.getBoundingClientRect();
     const H = cont.clientHeight || 0;
     const stack = document.getElementById("nbStack");
