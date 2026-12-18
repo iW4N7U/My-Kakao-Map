@@ -302,7 +302,7 @@
     box-shadow: 0 6px 22px rgba(0,0,0,0.26); white-space: normal;
   }
   .ly-info-card::after {
-    content: ""; position: absolute; left: 50%; transform: translateX(-50%);
+    content: ""; position: absolute; left: var(--ly-arrow, 50%); transform: translateX(-50%);
     width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent;
   }
   .ly-info-wrap:not(.below) .ly-info-card::after { bottom: -8px; border-top: 8px solid #ffffff; }
@@ -1948,11 +1948,14 @@ function openLayerInfo(group, pinOverlay) {
 
   const pos = pinOverlay.getPosition();
   let below = false;
+  let xAnchor = 0.5;
+  let arrowLeft = "50%";
   try {
     const cp = map.getProjection().containerPointFromCoords(pos);
     const cont = (map.getNode && map.getNode()) || document.getElementById("map");
     const mapRect = cont.getBoundingClientRect();
     const H = cont.clientHeight || 0;
+    const W = cont.clientWidth || 0;
     const stack = document.getElementById("nbStack");
     let topInset = 10;
     if (stack && !stack.classList.contains("hidden")) {
@@ -1964,7 +1967,17 @@ function openLayerInfo(group, pinOverlay) {
     below = spaceBelow > spaceAbove;
     const avail = below ? spaceBelow : spaceAbove;
     scroll.style.maxHeight = Math.max(120, Math.min(300, avail)) + "px";
+    // 좌우 끝에 붙은 마커는 팝업이 화면 밖으로 나가지 않게 안쪽으로 펼친다.
+    const half = 140;
+    if (W > 0 && cp.x < half) {
+      xAnchor = 0;
+      arrowLeft = "16px";
+    } else if (W > 0 && cp.x > W - half) {
+      xAnchor = 1;
+      arrowLeft = "calc(100% - 16px)";
+    }
   } catch (_) {}
+  card.style.setProperty("--ly-arrow", arrowLeft);
   const wrap = document.createElement("div");
   wrap.className = "ly-info-wrap" + (below ? " below" : "");
   wrap.appendChild(card);
@@ -1972,7 +1985,7 @@ function openLayerInfo(group, pinOverlay) {
     map: map,
     position: pos,
     content: wrap,
-    xAnchor: 0.5,
+    xAnchor: xAnchor,
     yAnchor: below ? 0 : 1,
     zIndex: 32,
     clickable: true
