@@ -1942,8 +1942,8 @@ function openLayerInfo(group, pinOverlay) {
     scroll.appendChild(sec);
   });
 
-  ["click", "mousedown", "touchstart"].forEach(evt => {
-    card.addEventListener(evt, e => e.stopPropagation(), evt === "touchstart" ? { passive: true } : undefined);
+  ["click", "mousedown", "touchstart", "wheel"].forEach(evt => {
+    card.addEventListener(evt, e => e.stopPropagation(), evt === "touchstart" || evt === "wheel" ? { passive: true } : undefined);
   });
 
   const pos = pinOverlay.getPosition();
