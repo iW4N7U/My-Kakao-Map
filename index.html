@@ -534,6 +534,13 @@
   }
   .lp-btn-add:active { background: #c2410c; }
   .lp-loading { font-size: 12px; color: #6b7280; padding: 5px 0 4px; }
+  /* 모바일: 팝업을 지도 하단에 붙는 시트로 띄워 버튼이 잘리지 않게 한다 */
+  .lp-pop-wrap.sheet {
+    position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 34;
+    padding-bottom: 0; pointer-events: auto;
+  }
+  .lp-pop-wrap.sheet::after { display: none; }
+  .lp-pop-wrap.sheet .lp-pop-card { width: 100%; max-width: none; max-height: none; }
 
   .rv-modal, .edit-modal, .lock-modal {
     display: none; position: fixed; inset: 0; z-index: 100;
@@ -783,7 +790,8 @@ let lpContainer = null;          // 지도 컨테이너(#map)
 let lpTimer = null;              // 롱프레스 대기 타이머
 let lpStartPoint = null;         // { x, y, px, py }
 let lpTempPin = null;            // 임시 핀 CustomOverlay
-let lpPopup = null;              // 주소 팝업 CustomOverlay
+let lpPopup = null;              // 주소 팝업 CustomOverlay (PC)
+let lpPopupEl = null;            // 주소 팝업 DOM (모바일 하단 시트)
 let lpPressLatLng = null;        // 팝업이 가리키는 좌표
 let lpFiredAt = 0;               // 마지막 발동 시각
 let lpLastTouchAt = 0;           // 마지막 터치 시각 (터치 뒤 따라오는 마우스 이벤트 무시)
@@ -1546,7 +1554,8 @@ function lpFire(latlng) {
   const lng = latlng.getLng();
   try {
     geocoder.coord2Address(lng, lat, function(result, status) {
-      if (!lpPopup || !lpPressLatLng) return;
+      if (!lpPressLatLng) return;
+      if (!lpPopup && !lpPopupEl) return;
       if (Math.abs(lpPressLatLng.getLat() - lat) > 1e-9 || Math.abs(lpPressLatLng.getLng() - lng) > 1e-9) return;
       let road = "", jibun = "", building = "";
       if (status === kakao.maps.services.Status.OK && result && result.length) {
@@ -1566,6 +1575,7 @@ function lpFire(latlng) {
 
 function showLongPressPopup(latlng, addr) {
   if (lpPopup) { lpPopup.setMap(null); lpPopup = null; }
+  if (lpPopupEl) { lpPopupEl.remove(); lpPopupEl = null; }
   const lat = latlng.getLat();
   const lng = latlng.getLng();
 
@@ -1619,6 +1629,17 @@ function showLongPressPopup(latlng, addr) {
   if (cancelBtn) cancelBtn.addEventListener("click", e => { e.stopPropagation(); closeLongPressPopup(); });
   const addBtn = card.querySelector(".lp-btn-add");
   if (addBtn) addBtn.addEventListener("click", e => { e.stopPropagation(); addLongPressMarker(latlng, card); });
+
+  // 모바일(세로 배치, 지도가 화면 위쪽 절반)에서는 지도 하단에 붙는 시트로 띄운다.
+  if (mobileLayoutMQ.matches) {
+    wrap.classList.add("sheet");
+    const host = document.querySelector(".map-wrap");
+    if (host) {
+      host.appendChild(wrap);
+      lpPopupEl = wrap;
+      return;
+    }
+  }
 
   // 팝업 위치: 위/아래 공간과 좌우 가장자리를 보고 고른다.
   let below = false;
@@ -1685,6 +1706,7 @@ function showLongPressPopup(latlng, addr) {
 function closeLongPressPopup() {
   if (lpTempPin) { lpTempPin.setMap(null); lpTempPin = null; }
   if (lpPopup) { lpPopup.setMap(null); lpPopup = null; }
+  if (lpPopupEl) { lpPopupEl.remove(); lpPopupEl = null; }
   lpPressLatLng = null;
 }
 
