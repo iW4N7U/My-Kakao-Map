@@ -1950,7 +1950,20 @@ function openLayerInfo(group, pinOverlay) {
   let below = false;
   try {
     const cp = map.getProjection().containerPointFromCoords(pos);
-    below = cp.y < 230;
+    const cont = map.getContainer();
+    const mapRect = cont.getBoundingClientRect();
+    const H = cont.clientHeight || 0;
+    const stack = document.getElementById("nbStack");
+    let topInset = 10;
+    if (stack && !stack.classList.contains("hidden")) {
+      topInset = Math.max(10, stack.getBoundingClientRect().bottom - mapRect.top + 8);
+    }
+    // 팝업이 화면 위·아래 어디에 더 잘 들어가는지 보고 뒤집고, 들어가는 높이만큼만 스크롤 영역을 쓴다.
+    const spaceAbove = cp.y - topInset - 34;
+    const spaceBelow = H - cp.y - 26;
+    below = spaceBelow > spaceAbove;
+    const avail = below ? spaceBelow : spaceAbove;
+    scroll.style.maxHeight = Math.max(120, Math.min(300, avail)) + "px";
   } catch (_) {}
   const wrap = document.createElement("div");
   wrap.className = "ly-info-wrap" + (below ? " below" : "");
