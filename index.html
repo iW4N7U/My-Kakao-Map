@@ -354,7 +354,7 @@
   .ly-info-wrap { padding-bottom: 34px; }
   .ly-info-wrap.below { padding-bottom: 0; padding-top: 14px; }
   .ly-info-card {
-    position: relative; width: max-content; min-width: 212px; max-width: 272px;
+    position: relative; width: max-content; min-width: 212px; max-width: min(336px, calc(100vw - 16px));
     background: #ffffff; border: 1px solid rgba(0,0,0,0.07); border-radius: 12px;
     box-shadow: 0 6px 22px rgba(0,0,0,0.26); white-space: normal;
   }
@@ -365,7 +365,9 @@
   .ly-info-wrap:not(.below) .ly-info-card::after { bottom: -8px; border-top: 8px solid #ffffff; }
   .ly-info-wrap.below .ly-info-card::after { top: -8px; border-bottom: 8px solid #ffffff; }
   .ly-info-card .nb-info-x { z-index: 3; color: #6b7280; font-size: 13px; padding: 3px 6px; }
-  .ly-info-scroll { padding: 9px 12px 10px; max-height: 300px; overflow-y: auto; font-size: 12.5px; line-height: 1.45; }
+  .ly-info-scroll { padding: 9px 12px 10px; max-height: 300px; overflow-y: auto; font-size: 12.5px; line-height: 1.45; scrollbar-width: thin; }
+  .ly-info-scroll::-webkit-scrollbar { width: 5px; }
+  .ly-info-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
   .ly-sec + .ly-sec { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #e5e7eb; }
   .ly-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; padding-right: 20px; }
   .ly-chip {
@@ -381,13 +383,13 @@
   .ly-item-addr { font-size: 11.5px; color: #4b5563; margin-top: 2px; word-break: break-all; }
   .ly-item-date { font-size: 11.5px; color: #374151; margin-top: 2px; }
   .ly-item-date b { color: #111827; font-weight: 800; }
-  .ly-item-updated { font-size: 11.5px; color: #374151; margin-top: 1px; }
+  .ly-item-updated { font-size: 11.5px; color: #374151; margin-left: auto; white-space: nowrap; line-height: 1.2; }
   .ly-item-updated b { color: #1d4ed8; font-weight: 800; }
   .ly-sec-src { font-size: 10.5px; color: #6b7280; font-weight: 700; margin: 1px 0 2px; }
-  .ly-item-acts { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+  .ly-item-acts { display: flex; align-items: center; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
   .ly-act-btn {
     border: none; border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 700;
-    cursor: pointer; font-family: inherit;
+    cursor: pointer; font-family: inherit; flex: 0 0 auto; white-space: nowrap;
   }
   .ly-act-save { background: #1d4ed8; color: #ffffff; }
   .ly-act-rv { background: #dbeafe; color: #1d4ed8; }
@@ -2395,15 +2397,6 @@ function openLayerInfo(group, pinOverlay) {
       dateVal.textContent = it.date || "-";
       dateEl.appendChild(dateVal);
       itemEl.appendChild(dateEl);
-      if (it.updatedAt) {
-        const updEl = document.createElement("div");
-        updEl.className = "ly-item-updated";
-        updEl.textContent = "🗓 데이터 갱신일 ";
-        const updVal = document.createElement("b");
-        updVal.textContent = it.updatedAt;
-        updEl.appendChild(updVal);
-        itemEl.appendChild(updEl);
-      }
       const acts = document.createElement("div");
       acts.className = "ly-item-acts";
       if (!isSharedView) {
@@ -2420,6 +2413,15 @@ function openLayerInfo(group, pinOverlay) {
       rvBtn.textContent = "로드뷰";
       rvBtn.addEventListener("click", (e) => { e.stopPropagation(); openRoadview(it.lat, it.lng, it.name); });
       acts.appendChild(rvBtn);
+      if (it.updatedAt) {
+        const updEl = document.createElement("span");
+        updEl.className = "ly-item-updated";
+        updEl.textContent = "🗓 데이터 갱신일 ";
+        const updVal = document.createElement("b");
+        updVal.textContent = it.updatedAt;
+        updEl.appendChild(updVal);
+        acts.appendChild(updEl);
+      }
       itemEl.appendChild(acts);
       sec.appendChild(itemEl);
     });
@@ -2434,12 +2436,14 @@ function openLayerInfo(group, pinOverlay) {
   let below = false;
   let xAnchor = 0.5;
   let arrowLeft = "50%";
+  let cp = null;
+  let W = 0;
   try {
-    const cp = map.getProjection().containerPointFromCoords(pos);
+    cp = map.getProjection().containerPointFromCoords(pos);
     const cont = (map.getNode && map.getNode()) || document.getElementById("map");
     const mapRect = cont.getBoundingClientRect();
     const H = cont.clientHeight || 0;
-    const W = cont.clientWidth || 0;
+    W = cont.clientWidth || 0;
     const stack = document.getElementById("nbStack");
     let topInset = 10;
     if (stack && !stack.classList.contains("hidden")) {
@@ -2450,19 +2454,35 @@ function openLayerInfo(group, pinOverlay) {
     below = spaceBelow > spaceAbove;
     const avail = below ? spaceBelow : spaceAbove;
     scroll.style.maxHeight = Math.max(120, Math.min(300, avail)) + "px";
-    const half = 140;
-    if (W > 0 && cp.x < half) {
-      xAnchor = 0;
-      arrowLeft = "16px";
-    } else if (W > 0 && cp.x > W - half) {
-      xAnchor = 1;
-      arrowLeft = "calc(100% - 16px)";
-    }
   } catch (_) {}
-  card.style.setProperty("--ly-arrow", arrowLeft);
   const wrap = document.createElement("div");
   wrap.className = "ly-info-wrap" + (below ? " below" : "");
   wrap.appendChild(card);
+  // 카드 실제 폭을 재서(잠시 문서에 붙여 측정) 화면 가장자리 밖으로 넘치지 않도록 xAnchor와 화살표 위치를 맞춘다.
+  try {
+    if (cp && W > 0) {
+      wrap.style.cssText = "position:absolute;left:-9999px;top:-9999px;visibility:hidden;";
+      document.body.appendChild(wrap);
+      const cardW = card.getBoundingClientRect().width || 0;
+      document.body.removeChild(wrap);
+      wrap.style.cssText = "";
+      if (cardW > 0) {
+        const edge = 8;
+        if (cardW >= W - edge * 2) {
+          xAnchor = 0.5;
+          arrowLeft = "50%";
+        } else {
+          const lo = Math.max(0, (cp.x + cardW - (W - edge)) / cardW);
+          const hi = Math.min(1, (cp.x - edge) / cardW);
+          xAnchor = lo <= hi ? Math.min(hi, Math.max(lo, 0.5)) : 0.5;
+          const left = cp.x - xAnchor * cardW;
+          const arrowX = Math.max(14, Math.min(cardW - 14, cp.x - left));
+          arrowLeft = Math.round(arrowX) + "px";
+        }
+      }
+    }
+  } catch (_) {}
+  card.style.setProperty("--ly-arrow", arrowLeft);
   layerInfoOverlay = new kakao.maps.CustomOverlay({
     map: map,
     position: pos,
