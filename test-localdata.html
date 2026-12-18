@@ -613,7 +613,7 @@
         <button type="button" id="nbSearchBtn">검색</button>
       </div>
       <div class="nb-row">
-        <span class="test-badge" title="LOCALDATA 기타_담배소매업(경기도 용인시) 데이터로 만든 테스트 페이지입니다">🧪 LOCALDATA 용인시 테스트</span>
+        <span class="test-badge" title="LOCALDATA 기타_담배소매업·건강_안전상비의약품 판매업소(경기도 용인시) 데이터로 만든 테스트 페이지입니다">🧪 LOCALDATA 용인시 테스트</span>
         <button type="button" class="nb-pill nb-yongin" id="lyYonginBtn" title="용인시 전체 보기">📍 용인시 전체</button>
         <span class="nb-status" id="nbStatus" hidden><span id="nbStatusText"></span><button type="button" class="nb-status-x" id="nbStatusX" hidden aria-label="검색 결과 초기화" title="검색 결과 초기화">✕</button></span>
         <span class="nb-status ly-status" id="lyStatus" hidden></span>
@@ -2068,9 +2068,10 @@ const LAYER_DEFS = {
     note: "🧪 LOCALDATA 기타_담배소매업 · 경기도 용인시 · 영업/정상만"
   },
   medicine: {
-    key: "medicine", label: "안전상비의약품", emoji: "💊", dateLabel: "안전상비의약품 취득일",
-    url: "./data/medicine.json", btnId: "lyMedicineBtn",
-    on: false, status: "idle", rows: null, loading: null
+    key: "medicine", label: "안전상비의약품", emoji: "💊", dateLabel: "인허가일(취득일)",
+    url: "./data/medicine_yongin_localdata.json", btnId: "lyMedicineBtn",
+    on: false, status: "idle", rows: null, loading: null,
+    note: "🧪 LOCALDATA 건강_안전상비의약품 판매업소 · 경기도 용인시 · 영업/정상만"
   }
 };
 const LAYER_KEYS = ["tobacco", "medicine"];
@@ -2466,20 +2467,24 @@ if (map) {
 }
 layerUpdateButtons();
 
-/* 🧪 테스트 페이지: 🚬 담배 레이어 기본 ON · 용인시 전체 보기 버튼 */
+/* 🧪 테스트 페이지: 🚬 담배 · 💊 의약품 레이어 기본 ON · 용인시 전체 보기 버튼 */
 if (map) {
   layerToggle("tobacco");
+  layerToggle("medicine");
   const yonginBtn = document.getElementById("lyYonginBtn");
   if (yonginBtn) yonginBtn.addEventListener("click", () => {
     if (!map) return;
-    const rows = LAYER_DEFS.tobacco.rows;
-    if (rows && rows.length) {
-      const b = new kakao.maps.LatLngBounds();
-      rows.forEach(r => b.extend(new kakao.maps.LatLng(r.lat, r.lng)));
-      map.setBounds(b);
-    } else {
-      setTestYonginView();
-    }
+    const b = new kakao.maps.LatLngBounds();
+    let count = 0;
+    LAYER_KEYS.forEach(k => {
+      const rows = LAYER_DEFS[k].rows;
+      if (rows && rows.length) {
+        rows.forEach(r => b.extend(new kakao.maps.LatLng(r.lat, r.lng)));
+        count += rows.length;
+      }
+    });
+    if (count) map.setBounds(b);
+    else setTestYonginView();
   });
 }
 
