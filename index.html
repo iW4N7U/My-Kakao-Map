@@ -85,10 +85,58 @@
     padding: 9px 13px; border: none; border-radius: 8px; background: #fee500; color: #191919;
     font-weight: 700; font-size: 13px; cursor: pointer;
   }
-
-  .text-bulk-box {
-    margin-top: 10px; padding-top: 10px; border-top: 1px dashed #d1d5db;
+  .search-box .search-clear {
+    padding: 9px 10px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb;
+    color: #6b7280; font-weight: 800; font-size: 13px; cursor: pointer;
   }
+  .search-box .search-clear[hidden] { display: none; }
+  .search-section { padding: 10px 14px 8px; border-bottom: 1px solid #e5e7eb; background: #fff; flex-shrink: 0; }
+  .search-status { font-size: 11.5px; color: #6b7280; font-weight: 700; margin-top: 6px; }
+  .search-status[hidden] { display: none; }
+  .search-results { margin-top: 6px; max-height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+  .search-results:empty { display: none; }
+  .sr-item {
+    display: block; width: 100%; text-align: left; border: 1px solid #e5e7eb; border-radius: 10px;
+    padding: 9px 11px; background: #fff; cursor: pointer; font-family: inherit;
+  }
+  .sr-item:hover { border-color: #93c5fd; background: #f8fafc; }
+  .sr-item.active { border-color: #2563eb; background: #eff6ff; }
+  .sr-name { font-size: 13.5px; font-weight: 800; color: #111827; word-break: break-all; }
+  .sr-cat { font-size: 11.5px; color: #b45309; font-weight: 700; margin-top: 1px; }
+  .sr-addr { font-size: 11.5px; color: #4b5563; margin-top: 2px; word-break: break-all; }
+  .sr-phone { font-size: 11.5px; color: #1d4ed8; margin-top: 2px; font-weight: 600; }
+
+  .sr-pin-wrap { position: relative; width: 30px; height: 38px; }
+  .sr-pin {
+    position: absolute; top: 0; left: 0;
+    display: flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%; background: #e11d48;
+    border: 2px solid #ffffff; box-shadow: 0 2px 7px rgba(0,0,0,0.32);
+    color: #ffffff; font-size: 12px; font-weight: 800; line-height: 1; cursor: pointer;
+  }
+  .sr-pin::after {
+    content: ""; position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-top: 7px solid #e11d48;
+  }
+  .sr-pin-wrap.active .sr-pin { background: #1d4ed8; z-index: 2; }
+  .sr-pin-wrap.active .sr-pin::after { border-top-color: #1d4ed8; }
+
+  .my-loc-dot {
+    width: 18px; height: 18px; border-radius: 50%; background: #2563eb;
+    border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,0.28);
+  }
+
+  .bulk-section { border-top: 1px solid #e5e7eb; background: #f9fafb; flex-shrink: 0; }
+  .bulk-toggle {
+    width: 100%; padding: 11px 14px; border: none; background: transparent;
+    font-family: inherit; font-size: 12.5px; font-weight: 800; color: #374151; cursor: pointer;
+  }
+  .bulk-toggle.open { color: #111827; }
+  .bulk-body { display: none; padding: 0 14px 12px; max-height: 44vh; overflow-y: auto; }
+  .bulk-body.open { display: block; }
+
+  .text-bulk-box { padding-top: 2px; }
   .text-bulk-label {
     font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 5px; display: block;
   }
@@ -113,7 +161,7 @@
     background: #eff6ff; color: #1e40af; font-size: 12px; font-weight: 600;
   }
 
-  .marker-list { flex: 1; overflow-y: auto; padding: 10px 14px; }
+  .marker-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 10px 14px; }
   .marker-item {
     border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
     cursor: pointer; background: #fff;
@@ -459,6 +507,8 @@
     .layout { flex-direction: column-reverse; }
     .sidebar { width: 100%; height: 48%; border-right: none; border-top: 1px solid #e5e7eb; }
     .map-wrap { height: 52%; }
+    .search-results { max-height: 120px; }
+    .marker-list { min-height: 64px; }
   }
 </style>
 </head>
@@ -477,6 +527,16 @@
       </div>
     </div>
 
+    <div class="search-section" id="searchSection">
+      <div class="search-box">
+        <input id="kw" type="text" placeholder="장소 또는 주소 검색 (예: 수원역)" autocomplete="off">
+        <button type="button" id="searchClearBtn" class="search-clear" title="검색 결과 지우기" aria-label="검색 결과 지우기" hidden>✕</button>
+        <button type="button" id="searchBtn">검색</button>
+      </div>
+      <div class="search-status" id="searchStatus" hidden></div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
     <div class="panel-bar" id="panelBar">
       <div class="panel-bar-title">
         <span>📍 마커 목록</span>
@@ -484,37 +544,30 @@
       </div>
       <div class="panel-bar-right">
         <button type="button" class="panel-share-btn" id="shareLinkBtn">🔗 공유</button>
-        <button type="button" class="panel-toggle" id="toolsToggleBtn">도구 ▼</button>
         <button type="button" class="panel-collapse-btn" id="collapseBtn" title="목록 접기 (지도 크게 보기)" aria-label="마커 목록 접기" aria-expanded="true">▼</button>
       </div>
     </div>
 
-    <div class="tools-drawer" id="toolsDrawer">
-      <p class="tools-hint" id="modeHint">지도를 클릭하면 마커를 추가합니다.</p>
-      <div class="search-box">
-        <input id="kw" type="text" placeholder="장소 또는 주소 검색 (예: 수원역)">
-        <button id="searchBtn">검색</button>
-      </div>
-
-      <div class="text-bulk-box">
-        <label class="text-bulk-label" for="textBulkInput">📝 텍스트로 마커 추가 (이름/주소/메모 · 여러 줄 가능)</label>
-        <textarea class="text-bulk-area" id="textBulkInput" placeholder="CU용인서천점/경기 용인시 기흥구 서그내로 21/DW&#10;수원시청/경기 수원시 팔달구 효원로 241/주차 가능"></textarea>
-        <button type="button" class="text-bulk-btn" id="textBulkBtn">텍스트 마커 추가하기</button>
-      </div>
-
-      <div class="sb-tools">
-        <button class="btn-sm" id="gpsBtn">📡 내 위치 (GPS)</button>
-        <button class="btn-sm" id="rvModeBtn">🛣️ 로드뷰 모드</button>
-        <button class="btn-sm excel" id="excelBtn">📊 엑셀 일괄 업로드</button>
-        <button class="btn-sm" id="sampleBtn">📥 엑셀 양식 받기</button>
-        <button class="btn-sm" id="exportBtn">JSON 내보내기</button>
-        <button class="btn-sm" id="clearBtn">전체 삭제</button>
-      </div>
-      <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none">
-      <div class="upload-status" id="uploadStatus"></div>
-    </div>
-
     <div class="marker-list" id="markerList"></div>
+
+    <div class="bulk-section" id="bulkSection">
+      <button type="button" class="bulk-toggle" id="bulkToggleBtn" aria-expanded="false">일괄 추가 등록 ▼</button>
+      <div class="bulk-body" id="bulkBody">
+        <div class="text-bulk-box">
+          <label class="text-bulk-label" for="textBulkInput">📝 텍스트로 마커 추가 (이름/주소/메모 · 여러 줄 가능)</label>
+          <textarea class="text-bulk-area" id="textBulkInput" placeholder="BGF사옥/서울 강남구 테헤란로 405/주차불가&#10;기흥구청/경기 용인시 기흥구 관곡로 95/18시 이후 무료주차"></textarea>
+          <button type="button" class="text-bulk-btn" id="textBulkBtn">텍스트 마커 추가하기</button>
+        </div>
+        <div class="sb-tools">
+          <button class="btn-sm excel" id="excelBtn">📊 엑셀 일괄 업로드</button>
+          <button class="btn-sm" id="sampleBtn">📥 엑셀 양식 받기</button>
+          <button class="btn-sm" id="exportBtn">JSON 내보내기</button>
+          <button class="btn-sm" id="clearBtn">전체 삭제</button>
+        </div>
+        <input type="file" id="excelInput" accept=".xlsx,.xls,.csv" style="display:none">
+        <div class="upload-status" id="uploadStatus"></div>
+      </div>
+    </div>
   </aside>
 
   <div class="map-wrap">
@@ -523,15 +576,14 @@
     <div class="nb-stack" id="nbStack">
       <div class="nearby-bar">
         <div class="nb-scroll" id="nbScroll">
-          <button type="button" class="nb-pill" data-code="FD6"><span class="nb-emoji">🍽️</span>음식점</button>
-          <button type="button" class="nb-pill" data-code="CE7"><span class="nb-emoji">☕</span>카페</button>
-          <button type="button" class="nb-pill" data-code="CS2"><span class="nb-emoji">🏪</span>편의점</button>
-          <button type="button" class="nb-pill" data-code="AD5"><span class="nb-emoji">🛏️</span>숙박</button>
-          <button type="button" class="nb-pill" data-code="OL7"><span class="nb-emoji">⛽</span>주유소</button>
-          <button type="button" class="nb-pill" data-code="PK6"><span class="nb-emoji">🅿️</span>주차장</button>
-          <button type="button" class="nb-pill nb-kw" id="nbKwBtn"><span class="nb-emoji">🔍</span>키워드</button>
           <button type="button" class="nb-pill nb-layer tobacco" id="lyTobaccoBtn" aria-pressed="false"><span class="nb-emoji">🚬</span>담배</button>
           <button type="button" class="nb-pill nb-layer medicine" id="lyMedicineBtn" aria-pressed="false"><span class="nb-emoji">💊</span>의약품</button>
+          <button type="button" class="nb-pill" data-code="CS2"><span class="nb-emoji">🏪</span>편의점</button>
+          <button type="button" class="nb-pill" data-code="CE7"><span class="nb-emoji">☕</span>카페</button>
+          <button type="button" class="nb-pill" data-code="FD6"><span class="nb-emoji">🍽️</span>음식점</button>
+          <button type="button" class="nb-pill" data-code="AD5"><span class="nb-emoji">🛏️</span>숙박</button>
+          <button type="button" class="nb-pill" data-code="OL7"><span class="nb-emoji">⛽</span>주유소</button>
+          <button type="button" class="nb-pill nb-kw" id="nbKwBtn"><span class="nb-emoji">🔍</span>키워드</button>
         </div>
         <button type="button" class="nb-pill nb-clear" id="nbClearBtn" hidden>✕</button>
       </div>
@@ -549,8 +601,6 @@
     <div class="nb-toast" id="nbToast"></div>
 
     <div class="map-fab-group">
-      <button class="map-fab" id="gpsFab">📡 내 위치</button>
-      <button class="map-fab" id="rvFab">🛣️ 로드뷰</button>
       <button class="map-fab" id="distFab" aria-pressed="false">📏 거리</button>
     </div>
 
@@ -618,9 +668,21 @@ let viewMarkers = saved;
 let isSharedView = false;
 let kakaoMarkers = [];
 let myLocOverlay = null;
-let roadviewMode = false;
 let editingId = null;
 let map, ps, geocoder, infowindow, roadview, rvClient;
+
+/* 초기 현재 위치 */
+let autoLocating = false;
+let autoLocateAttempted = false;
+let autoLocateSucceeded = false;
+let pendingFitBounds = false;
+
+/* 장소·주소 검색 결과 (임시 핀 + 목록 + 팝업) */
+let searchPlaces = [];
+let searchOverlays = [];
+let searchInfoOverlay = null;
+let searchActiveIdx = -1;
+let searchSeq = 0;
 
 /* 거리 측정(줄자) 상태 */
 const DIST_SPEED_WALK = 67;   // 도보 분당 약 67m
@@ -726,13 +788,14 @@ function askPasswordAndDecrypt(payload, listParam) {
   });
 }
 
-const toolsDrawer = document.getElementById("toolsDrawer");
-const toolsToggleBtn = document.getElementById("toolsToggleBtn");
-document.getElementById("panelBar").addEventListener("click", (e) => {
-  if (e.target.closest("#shareLinkBtn, #collapseBtn")) return;
-  const open = toolsDrawer.classList.toggle("open");
-  toolsToggleBtn.classList.toggle("open", open);
-  toolsToggleBtn.textContent = open ? "도구 ▲" : "도구 ▼";
+/* ===== 일괄 추가 등록 (하단 · 기본 접힘) ===== */
+const bulkBody = document.getElementById("bulkBody");
+const bulkToggleBtn = document.getElementById("bulkToggleBtn");
+bulkToggleBtn.addEventListener("click", () => {
+  const open = bulkBody.classList.toggle("open");
+  bulkToggleBtn.classList.toggle("open", open);
+  bulkToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  bulkToggleBtn.textContent = open ? "일괄 추가 등록 ▲" : "일괄 추가 등록 ▼";
 });
 
 /* ===== 마커 목록 접기 / 펼치기 ===== */
@@ -837,6 +900,7 @@ async function initDataAndRender() {
   }
 
   viewMarkers = saved;
+  locateForInitialView();
   try {
     const r = await fetch("./markers.json");
     if (r.ok) {
@@ -869,27 +933,10 @@ if (typeof kakao === "undefined" || !kakao.maps) {
   rvClient = new kakao.maps.RoadviewClient();
 
   kakao.maps.event.addListener(map, "click", function(mouseEvent) {
-    const latlng = mouseEvent.latLng;
+    // 빈 지도 클릭으로는 마커를 추가하지 않는다. (거리 측정 중에만 지점을 찍는다)
     if (distMode) {
-      addDistancePoint(latlng);
-      return;
+      addDistancePoint(mouseEvent.latLng);
     }
-    if (roadviewMode) {
-      openRoadview(latlng.getLat(), latlng.getLng(), "선택한 위치 로드뷰");
-      return;
-    }
-    if (isSharedView) return;
-    const title = prompt("마커 이름을 입력하세요:", "새 장소");
-    if (!title) return;
-    const memo = prompt("메모 (선택):", "") || "";
-    addSavedMarker({
-      id: Date.now(),
-      title: title.trim(),
-      memo: memo.trim(),
-      lat: Number(latlng.getLat().toFixed(6)),
-      lng: Number(latlng.getLng().toFixed(6)),
-      share: true
-    });
   });
 
   // 거리 측정: PC 마우스 이동 시 점선 미리보기, 우클릭으로 측정 완료
@@ -952,27 +999,6 @@ document.getElementById("shareLinkBtn").addEventListener("click", async () => {
   }
 });
 
-function toggleRoadviewMode() {
-  if (!map) return;
-  const willBeRoadview = !roadviewMode;
-  if (willBeRoadview && (distMode || distSummaryOverlay || distPolyline)) {
-    // 로드뷰 모드로 들어가면 거리 측정은 정리한다.
-    distMode = false;
-    clearDistanceMeasure();
-  }
-  roadviewMode = willBeRoadview;
-  document.getElementById("rvModeBtn").classList.toggle("active", roadviewMode);
-  document.getElementById("rvFab").classList.toggle("active", roadviewMode);
-  if (roadviewMode) {
-    map.addOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
-  } else {
-    map.removeOverlayMapTypeId(kakao.maps.MapTypeId.ROADVIEW);
-  }
-  // 로드뷰 모드에서는 상단 주변상권 바를 감춰 지도를 가리지 않게 한다.
-  document.getElementById("nbStack").classList.toggle("hidden", roadviewMode);
-  syncDistanceModeUI();
-}
-
 function openRoadview(lat, lng, title) {
   if (!rvClient) return;
   const pos = new kakao.maps.LatLng(lat, lng);
@@ -1023,30 +1049,51 @@ document.getElementById("editSaveBtn").addEventListener("click", () => {
   document.getElementById("editModal").classList.remove("open");
 });
 
-function moveToMyLocation() {
-  if (!navigator.geolocation) {
-    alert("이 브라우저에서는 GPS 위치 기능을 지원하지 않습니다.");
-    return;
-  }
+function showMyLocationDot(loc) {
+  if (myLocOverlay) myLocOverlay.setMap(null);
+  myLocOverlay = new kakao.maps.CustomOverlay({
+    map: map,
+    position: loc,
+    content: '<div class="my-loc-dot"></div>',
+    yAnchor: 0.5,
+    zIndex: 5
+  });
+}
+
+function fitSavedBounds() {
+  if (!map || !viewMarkers.length) return;
+  try {
+    const b = new kakao.maps.LatLngBounds();
+    viewMarkers.forEach(item => b.extend(new kakao.maps.LatLng(item.lat, item.lng)));
+    map.setBounds(b);
+  } catch (_) {}
+}
+
+/* 기본 진입 시 접속 기기의 현재 위치로 지도 중심을 맞춘다. 권한 거부·미지원 시 기본 좌표 유지 */
+function locateForInitialView() {
+  if (autoLocateAttempted || !map) return;
+  autoLocateAttempted = true;
+  if (!navigator.geolocation) return;
+  autoLocating = true;
   navigator.geolocation.getCurrentPosition(
     function(pos) {
-      const lat = pos.coords.latitude;
-      const lng = pos.coords.longitude;
-      const loc = new kakao.maps.LatLng(lat, lng);
-      map.setLevel(3);
+      autoLocating = false;
+      autoLocateSucceeded = true;
+      pendingFitBounds = false;
+      const loc = new kakao.maps.LatLng(pos.coords.latitude, pos.coords.longitude);
+      map.setLevel(4);
       map.panTo(loc);
-      if (myLocOverlay) myLocOverlay.setMap(null);
-      myLocOverlay = new kakao.maps.CustomOverlay({
-        map: map,
-        position: loc,
-        content: '<div style="width:18px;height:18px;border-radius:50%;background:#2563eb;border:3px solid #fff;box-shadow:0 0 0 6px rgba(37,99,235,0.28);"></div>',
-        yAnchor: 0.5
-      });
+      showMyLocationDot(loc);
     },
-    function(err) {
-      alert("현재 위치를 가져올 수 없습니다. 브라우저 위치 권한을 허용해 주세요. (" + err.message + ")");
+    function() {
+      autoLocating = false;
+      // 위치 권한 거부·실패 → 기본 좌표(또는 저장 마커 범위)로 자연스럽게 폴백
+      if (pendingFitBounds) {
+        pendingFitBounds = false;
+        fitSavedBounds();
+      }
     },
-    { enableHighAccuracy: true, timeout: 10000 }
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }
   );
 }
 
@@ -1071,7 +1118,7 @@ function renderAll(fitBounds) {
 
   const listEl = document.getElementById("markerList");
   if (!viewMarkers.length) {
-    listEl.innerHTML = '<div class="empty">저장된 마커가 없습니다.<br>위 <b>도구 ▼</b>를 눌러 검색·텍스트 입력을 해 보세요.</div>';
+    listEl.innerHTML = '<div class="empty">저장된 마커가 없습니다.<br>위 <b>검색</b>으로 장소를 찾거나 아래 <b>일괄 추가 등록</b>을 펼쳐 보세요.</div>';
     return;
   }
 
@@ -1082,6 +1129,9 @@ function renderAll(fitBounds) {
     bounds.extend(pos);
     const marker = new kakao.maps.Marker({ map, position: pos, title: item.title });
     kakao.maps.event.addListener(marker, "click", () => {
+      closeNearbyInfo();
+      closeLayerInfo();
+      closeSearchInfo();
       infowindow.setContent(
         '<div style="padding:7px 10px;font-size:13px;min-width:150px;">' +
         '<strong>' + escapeHtml(item.title) + '</strong>' +
@@ -1137,7 +1187,13 @@ function renderAll(fitBounds) {
   });
 
   if (fitBounds && viewMarkers.length > 0 && map) {
-    map.setBounds(bounds);
+    const holdForLocate = !isSharedView && (autoLocating || autoLocateSucceeded);
+    if (holdForLocate) {
+      // 현재 위치 확인 중이면 위치를 받은 뒤 그곳에 중심을 둔다.
+      if (autoLocating) pendingFitBounds = true;
+    } else {
+      map.setBounds(bounds);
+    }
   }
 }
 
@@ -1318,41 +1374,285 @@ document.getElementById("sampleBtn").addEventListener("click", () => {
   XLSX.writeFile(wb, "마커_업로드_양식.xlsx");
 });
 
-document.getElementById("gpsBtn").addEventListener("click", moveToMyLocation);
-document.getElementById("gpsFab").addEventListener("click", moveToMyLocation);
-document.getElementById("rvModeBtn").addEventListener("click", toggleRoadviewMode);
-document.getElementById("rvFab").addEventListener("click", toggleRoadviewMode);
 document.getElementById("rvCloseBtn").addEventListener("click", () => {
   document.getElementById("rvModal").classList.remove("open");
 });
 
 document.getElementById("searchBtn").addEventListener("click", doSearch);
 document.getElementById("kw").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+document.getElementById("searchClearBtn").addEventListener("click", () => {
+  clearSearch();
+  document.getElementById("kw").value = "";
+  document.getElementById("kw").focus();
+});
+
+/* ===== 장소·주소 검색 (일반 카카오맵처럼: 임시 핀 + 결과 목록 + 팝업) ===== */
+function setSearchStatus(text) {
+  const el = document.getElementById("searchStatus");
+  if (!text) { el.textContent = ""; el.hidden = true; return; }
+  el.textContent = text;
+  el.hidden = false;
+}
+
+function closeSearchInfo() {
+  if (searchInfoOverlay) {
+    searchInfoOverlay.setMap(null);
+    searchInfoOverlay = null;
+  }
+}
+
+function clearSearchPins() {
+  closeSearchInfo();
+  searchOverlays.forEach(o => o.setMap(null));
+  searchOverlays = [];
+  searchPlaces = [];
+  searchActiveIdx = -1;
+}
+
+function clearSearch() {
+  searchSeq++;
+  clearSearchPins();
+  document.getElementById("searchResults").innerHTML = "";
+  setSearchStatus("");
+  document.getElementById("searchClearBtn").hidden = true;
+}
+
+function normalizePlace(p) {
+  return {
+    name: p.place_name || "장소",
+    category: p.category_name || "",
+    addr: p.road_address_name || p.address_name || "",
+    jibeon: p.address_name || "",
+    phone: p.phone || "",
+    url: p.place_url || "",
+    lat: Number(Number(p.y).toFixed(6)),
+    lng: Number(Number(p.x).toFixed(6))
+  };
+}
+
+function addressResultToPlace(r, kw) {
+  const road = (r.road_address && r.road_address.address_name) || "";
+  const jibun = (r.address && r.address.address_name) || "";
+  const building = (r.road_address && r.road_address.building_name) || "";
+  const primary = road || r.address_name || jibun || kw;
+  return {
+    name: building || primary,
+    category: "주소",
+    addr: primary,
+    jibeon: jibun && jibun !== primary ? jibun : "",
+    phone: "",
+    url: "",
+    lat: Number(Number(r.y).toFixed(6)),
+    lng: Number(Number(r.x).toFixed(6))
+  };
+}
+
+function categoryLabel(cat) {
+  const parts = (cat || "").split(">").map(s => s.trim()).filter(Boolean);
+  if (!parts.length) return "";
+  return parts.slice(-2).join(" · ");
+}
 
 function doSearch() {
   const kw = document.getElementById("kw").value.trim();
-  if (!kw || !ps) return;
+  if (!kw) {
+    document.getElementById("kw").focus();
+    return;
+  }
+  if (!ps || !map) return;
+  const seq = ++searchSeq;
+  clearSearchPins();
+  document.getElementById("searchResults").innerHTML = "";
+  document.getElementById("searchClearBtn").hidden = false;
+  setSearchStatus("🔎 '" + kw + "' 검색 중…");
+
+  const fallbackAddress = () => {
+    if (seq !== searchSeq) return;
+    if (!geocoder) { finishSearch([], kw); return; }
+    geocoder.addressSearch(kw, (res, aStatus) => {
+      if (seq !== searchSeq) return;
+      if (aStatus === kakao.maps.services.Status.OK && res && res.length) {
+        finishSearch(res.slice(0, 10).map(r => addressResultToPlace(r, kw)), kw);
+      } else {
+        finishSearch([], kw);
+      }
+    });
+  };
+
   ps.keywordSearch(kw, (data, status) => {
-    if (status !== kakao.maps.services.Status.OK || !data.length) {
-      alert("검색 결과가 없습니다.");
-      return;
-    }
-    const top = data[0];
-    const lat = Number(Number(top.y).toFixed(6));
-    const lng = Number(Number(top.x).toFixed(6));
-    map.setLevel(3);
-    map.panTo(new kakao.maps.LatLng(lat, lng));
-    if (confirm(top.place_name + " (" + (top.road_address_name || top.address_name) + ") 위치에 마커를 저장할까요?")) {
-      addSavedMarker({
-        id: Date.now(),
-        title: top.place_name,
-        memo: top.road_address_name || top.address_name || "",
-        lat,
-        lng,
-        share: true
-      });
+    if (seq !== searchSeq) return;
+    if (status === kakao.maps.services.Status.OK && data && data.length) {
+      finishSearch(data.map(normalizePlace), kw);
+    } else {
+      fallbackAddress();
     }
   });
+}
+
+function finishSearch(list, kw) {
+  const resultsEl = document.getElementById("searchResults");
+  resultsEl.innerHTML = "";
+  if (!list.length) {
+    setSearchStatus("검색 결과가 없습니다. 장소명이나 주소를 바꿔 보세요.");
+    return;
+  }
+  if (infowindow) infowindow.close();
+  searchPlaces = list;
+  setSearchStatus("🔎 '" + kw + "' 검색 결과 " + list.length + "곳");
+  const bounds = new kakao.maps.LatLngBounds();
+
+  list.forEach((p, idx) => {
+    bounds.extend(new kakao.maps.LatLng(p.lat, p.lng));
+
+    // 결과 목록 항목
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "sr-item";
+    item.dataset.idx = String(idx);
+    const catText = categoryLabel(p.category);
+    item.innerHTML =
+      '<div class="sr-name">' + escapeHtml(p.name) + '</div>' +
+      (catText ? '<div class="sr-cat">' + escapeHtml(catText) + '</div>' : '') +
+      (p.addr ? '<div class="sr-addr">📍 ' + escapeHtml(p.addr) + '</div>' : '') +
+      (p.jibeon && p.jibeon !== p.addr ? '<div class="sr-addr">지번 ' + escapeHtml(p.jibeon) + '</div>' : '') +
+      (p.phone ? '<div class="sr-phone">☎ ' + escapeHtml(p.phone) + '</div>' : '');
+    item.addEventListener("click", () => selectSearchResult(idx));
+    resultsEl.appendChild(item);
+
+    // 지도 위 임시 검색 핀
+    const wrap = document.createElement("div");
+    wrap.className = "sr-pin-wrap";
+    const pin = document.createElement("div");
+    pin.className = "sr-pin";
+    pin.textContent = String(idx + 1);
+    pin.title = p.name;
+    wrap.appendChild(pin);
+    const overlay = new kakao.maps.CustomOverlay({
+      map: map,
+      position: new kakao.maps.LatLng(p.lat, p.lng),
+      content: wrap,
+      xAnchor: 0.5,
+      yAnchor: 1,
+      zIndex: 6,
+      clickable: true
+    });
+    overlay._wrap = wrap;
+    pin.addEventListener("click", (e) => {
+      e.stopPropagation();
+      selectSearchResult(idx);
+    });
+    searchOverlays.push(overlay);
+  });
+
+  if (map) {
+    if (list.length === 1) {
+      map.setLevel(3);
+      map.panTo(new kakao.maps.LatLng(list[0].lat, list[0].lng));
+    } else {
+      try { map.setBounds(bounds); } catch (_) {}
+    }
+  }
+}
+
+function selectSearchResult(idx) {
+  const p = searchPlaces[idx];
+  if (!p || !map) return;
+  searchActiveIdx = idx;
+  document.querySelectorAll("#searchResults .sr-item").forEach(el => {
+    el.classList.toggle("active", Number(el.dataset.idx) === idx);
+  });
+  searchOverlays.forEach((o, i) => {
+    if (o._wrap) o._wrap.classList.toggle("active", i === idx);
+  });
+  map.setLevel(3);
+  map.panTo(new kakao.maps.LatLng(p.lat, p.lng));
+  openSearchInfo(idx);
+  const itemEl = document.querySelector('#searchResults .sr-item[data-idx="' + idx + '"]');
+  if (itemEl && itemEl.scrollIntoView) itemEl.scrollIntoView({ block: "nearest" });
+}
+
+function openSearchInfo(idx) {
+  const p = searchPlaces[idx];
+  if (!p) return;
+  closeNearbyInfo();
+  closeLayerInfo();
+  if (infowindow) infowindow.close();
+  closeSearchInfo();
+
+  const catText = categoryLabel(p.category);
+  let html = '<button type="button" class="nb-info-x">✕</button>';
+  html += '<div class="nb-info-name">' + escapeHtml(p.name) + '</div>';
+  if (catText) html += '<div class="nb-info-cat">' + escapeHtml(catText) + '</div>';
+  if (p.addr) html += '<div class="nb-info-addr">📍 ' + escapeHtml(p.addr) + '</div>';
+  if (p.jibeon && p.jibeon !== p.addr) html += '<div class="nb-info-addr">지번 ' + escapeHtml(p.jibeon) + '</div>';
+  if (p.phone) html += '<div class="nb-info-phone">☎ ' + escapeHtml(p.phone) + '</div>';
+  html += '<div class="nb-info-acts">';
+  if (p.url) {
+    html += '<a class="nb-info-a" href="' + escapeHtml(p.url) + '" target="_blank" rel="noopener">카카오맵</a>';
+  }
+  if (!isSharedView) {
+    html += '<button type="button" class="nb-info-btn">내 지도에 저장</button>';
+  }
+  html += '</div>';
+
+  const card = document.createElement("div");
+  card.className = "nb-info-card";
+  const info = document.createElement("div");
+  info.className = "nb-info";
+  info.innerHTML = html;
+  card.appendChild(info);
+
+  info.querySelector(".nb-info-x").addEventListener("click", () => {
+    closeSearchInfo();
+    document.querySelectorAll("#searchResults .sr-item.active").forEach(el => el.classList.remove("active"));
+    searchOverlays.forEach(o => { if (o._wrap) o._wrap.classList.remove("active"); });
+  });
+  const saveBtn = info.querySelector(".nb-info-btn");
+  if (saveBtn) saveBtn.addEventListener("click", () => saveSearchPlace(idx));
+
+  let below = false;
+  try {
+    const cp = map.getProjection().containerPointFromCoords(new kakao.maps.LatLng(p.lat, p.lng));
+    below = cp.y < 200;
+  } catch (_) {}
+
+  const wrap = document.createElement("div");
+  wrap.className = "nb-info-wrap" + (below ? " below" : "");
+  wrap.appendChild(card);
+
+  searchInfoOverlay = new kakao.maps.CustomOverlay({
+    map: map,
+    position: new kakao.maps.LatLng(p.lat, p.lng),
+    content: wrap,
+    xAnchor: 0.5,
+    yAnchor: below ? 0 : 1,
+    zIndex: 30,
+    clickable: true
+  });
+}
+
+function saveSearchPlace(idx) {
+  const p = searchPlaces[idx];
+  if (!p) return;
+  const dup = saved.some(x => x.title === p.name && Math.abs(x.lat - p.lat) < 0.00001 && Math.abs(x.lng - p.lng) < 0.00001);
+  if (dup) {
+    nbToast("이미 내 지도에 저장된 장소예요");
+    return;
+  }
+  const memo = [p.addr, p.phone].filter(Boolean).join(" / ");
+  saved.unshift({
+    id: Date.now(),
+    title: p.name || "장소",
+    memo: memo,
+    lat: p.lat,
+    lng: p.lng,
+    share: true
+  });
+  saveStore();
+  viewMarkers = saved;
+  renderAll(false);
+  closeSearchInfo();
+  nbToast("✅ 내 지도에 저장했어요 · " + (p.name || "장소"));
 }
 
 /* ===== 주변상권 (카테고리 6종 + 키워드 검색) ===== */
@@ -1361,8 +1661,7 @@ const NB_CATEGORIES = {
   CE7: { label: "카페", emoji: "☕" },
   CS2: { label: "편의점", emoji: "🏪" },
   AD5: { label: "숙박", emoji: "🛏️" },
-  OL7: { label: "주유소", emoji: "⛽" },
-  PK6: { label: "주차장", emoji: "🅿️" }
+  OL7: { label: "주유소", emoji: "⛽" }
 };
 
 let nbPlaces = [];
@@ -1511,6 +1810,7 @@ function openNearbyInfo(idx, pinOverlay) {
   if (!p) return;
   closeNearbyInfo();
   closeLayerInfo();
+  closeSearchInfo();
   if (infowindow) infowindow.close();
 
   const catParts = (p.category_name || "").split(">").map(s => s.trim()).filter(Boolean);
@@ -1870,6 +2170,7 @@ function layerDrawMarker(group) {
 function openLayerInfo(group, pinOverlay) {
   closeNearbyInfo();
   closeLayerInfo();
+  closeSearchInfo();
   if (infowindow) infowindow.close();
   const card = document.createElement("div");
   card.className = "ly-info-card";
@@ -2079,12 +2380,6 @@ function syncDistanceModeUI() {
   if (mapWrap) mapWrap.classList.toggle("dist-active", distMode);
   const panel = document.getElementById("distPanel");
   if (panel) panel.classList.toggle("open", distMode);
-  const hint = document.getElementById("modeHint");
-  if (hint) {
-    if (distMode) hint.textContent = "지도를 탭해 지점을 찍으면 거리를 잽니다. (PC: 우클릭으로 완료)";
-    else if (roadviewMode) hint.textContent = "파란 도로를 클릭하면 로드뷰가 열립니다.";
-    else hint.textContent = "지도를 클릭하면 마커를 추가합니다.";
-  }
 }
 
 function updateDistanceUI() {
@@ -2234,7 +2529,6 @@ function cancelDistanceMode() {
 
 function startDistanceMode() {
   if (!map) return;
-  if (roadviewMode) toggleRoadviewMode();
   clearDistanceMeasure();
   distMode = true;
   syncDistanceModeUI();
