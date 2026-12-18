@@ -560,7 +560,7 @@
     <div class="marker-list" id="markerList"></div>
 
     <div class="bulk-section" id="bulkSection">
-      <button type="button" class="bulk-toggle" id="bulkToggleBtn" aria-expanded="false">일괄 추가 등록 ▼</button>
+      <button type="button" class="bulk-toggle" id="bulkToggleBtn" aria-expanded="false">일괄 추가 등록 ▲</button>
       <div class="bulk-body" id="bulkBody">
         <div class="text-bulk-box">
           <label class="text-bulk-label" for="textBulkInput">📝 텍스트로 마커 추가 (이름/주소/메모 · 여러 줄 가능)</label>
@@ -807,7 +807,7 @@ bulkToggleBtn.addEventListener("click", () => {
   const open = bulkBody.classList.toggle("open");
   bulkToggleBtn.classList.toggle("open", open);
   bulkToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
-  bulkToggleBtn.textContent = open ? "일괄 추가 등록 ▲" : "일괄 추가 등록 ▼";
+  bulkToggleBtn.textContent = open ? "일괄 추가 등록 ▼" : "일괄 추가 등록 ▲";
 });
 
 /* ===== 마커 목록 접기 / 펼치기 ===== */
