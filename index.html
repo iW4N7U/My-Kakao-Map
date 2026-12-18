@@ -315,7 +315,7 @@
   }
   .nb-toast.open { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-  /* ===== 담배·안전상비의약품 레이어 (경기도 공공데이터) ===== */
+  /* ===== 담배·안전상비의약품 레이어 (LOCALDATA 전국) ===== */
   .nb-pill.nb-layer.active { color: #ffffff; }
   .nb-pill.nb-layer.tobacco.active { background: #7c2d12; border-color: #7c2d12; }
   .nb-pill.nb-layer.medicine.active { background: #065f46; border-color: #065f46; }
@@ -381,6 +381,9 @@
   .ly-item-addr { font-size: 11.5px; color: #4b5563; margin-top: 2px; word-break: break-all; }
   .ly-item-date { font-size: 11.5px; color: #374151; margin-top: 2px; }
   .ly-item-date b { color: #111827; font-weight: 800; }
+  .ly-item-updated { font-size: 11.5px; color: #374151; margin-top: 1px; }
+  .ly-item-updated b { color: #1d4ed8; font-weight: 800; }
+  .ly-sec-src { font-size: 10.5px; color: #6b7280; font-weight: 700; margin: 1px 0 2px; }
   .ly-item-acts { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
   .ly-act-btn {
     border: none; border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 700;
@@ -2035,18 +2038,20 @@ document.getElementById("nbRefreshBtn").addEventListener("click", () => {
   if (nbActive) searchNearby(nbActive);
 });
 
-/* ===== 담배 · 안전상비의약품 레이어 (경기도 공공데이터 정적 JSON) ===== */
+/* ===== 담배 · 안전상비의약품 레이어 (LOCALDATA 전국 정적 JSON, 시도별 분할) ===== */
 const LAYER_MAX_MARKERS = 400;
 const LAYER_DEFS = {
   tobacco: {
     key: "tobacco", label: "담배", emoji: "🚬", dateLabel: "담배 취득일",
-    url: "./data/tobacco.json", btnId: "lyTobaccoBtn",
-    on: false, status: "idle", rows: null, loading: null
+    base: "./data/tobacco/", btnId: "lyTobaccoBtn",
+    note: "📚 출처: LOCALDATA 전국 · 영업/정상 (기타_담배소매업)",
+    on: false, status: "idle", manifest: null, files: {}, manifestLoading: null
   },
   medicine: {
     key: "medicine", label: "안전상비의약품", emoji: "💊", dateLabel: "안전상비의약품 취득일",
-    url: "./data/medicine.json", btnId: "lyMedicineBtn",
-    on: false, status: "idle", rows: null, loading: null
+    base: "./data/medicine/", btnId: "lyMedicineBtn",
+    note: "📚 출처: LOCALDATA 전국 · 영업/정상 (건강_안전상비의약품 판매업소)",
+    on: false, status: "idle", manifest: null, files: {}, manifestLoading: null
   }
 };
 const LAYER_KEYS = ["tobacco", "medicine"];
@@ -2078,6 +2083,116 @@ function layerLowerBound(rows, lat) {
   return lo;
 }
 
+/* 현재 화면 범위와 겹치는 시도 파일들 */
+function layerVisibleSidoFiles(L) {
+  if (!L.manifest || !map) return [];
+  const b = map.getBounds();
+  const south = b.getSouthWest().getLat(), west = b.getSouthWest().getLng();
+  const north = b.getNorthEast().getLat(), east = b.getNorthEast().getLng();
+  const pad = 0.02;
+  return L.manifest.files.filter(f => {
+    const bb = f.bbox || [];
+    if (bb.length < 4) return true;
+    return bb[0] <= north + pad && bb[2] >= south - pad && bb[1] <= east + pad && bb[3] >= west - pad;
+  });
+}
+
+function layerLoadManifest(key) {
+  const L = LAYER_DEFS[key];
+  if (L.manifest) return Promise.resolve(L.manifest);
+  if (L.manifestLoading) return L.manifestLoading;
+  L.status = "loading";
+  layerUpdateButtons();
+  L.manifestLoading = (async () => {
+    try {
+      const res = await fetch(L.base + "index.json");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const m = await res.json();
+      if (!m || !Array.isArray(m.files)) throw new Error("형식 오류");
+      L.manifest = m;
+      return m;
+    } catch (err) {
+      L.status = "error";
+      L.on = false;
+      nbToast(L.emoji + " " + L.label + " 데이터를 불러오지 못했습니다");
+      return null;
+    } finally {
+      L.manifestLoading = null;
+      layerUpdateButtons();
+    }
+  })();
+  return L.manifestLoading;
+}
+
+function layerLoadFile(key, fileInfo) {
+  const L = LAYER_DEFS[key];
+  const id = fileInfo.id;
+  if (L.files[id]) return L.files[id].promise || Promise.resolve();
+  const slot = { state: "loading", rows: null, promise: null };
+  L.files[id] = slot;
+  slot.promise = (async () => {
+    try {
+      const res = await fetch(L.base + fileInfo.file);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const raw = await res.json();
+      const rows = [];
+      if (Array.isArray(raw)) {
+        for (let i = 0; i < raw.length; i++) {
+          const r = raw[i];
+          if (!Array.isArray(r)) continue;
+          const lat = Number(r[1]), lng = Number(r[2]);
+          if (!isFinite(lat) || !isFinite(lng)) continue;
+          rows.push({
+            name: String(r[0] == null ? "" : r[0]), lat: lat, lng: lng,
+            date: String(r[3] == null ? "" : r[3]), addr: String(r[4] == null ? "" : r[4]),
+            updatedAt: String(r[5] == null ? "" : r[5])
+          });
+        }
+      }
+      rows.sort((a, b) => (a.lat - b.lat) || (a.lng - b.lng));
+      slot.rows = rows;
+      slot.state = "ready";
+    } catch (err) {
+      slot.state = "error";
+    }
+  })();
+  return slot.promise;
+}
+
+async function layerEnsureVisible(key) {
+  const L = LAYER_DEFS[key];
+  if (!L.on) return false;
+  try {
+    if (!L.manifest) {
+      const m = await layerLoadManifest(key);
+      if (!m) return false;
+    }
+    if (!L.on) return false;
+    const need = layerVisibleSidoFiles(L).filter(f => !L.files[f.id]);
+    if (!need.length) return false;
+    const firstLoad = Object.keys(L.files).length === 0;
+    if (firstLoad) nbToast(L.emoji + " " + L.label + " 데이터 불러오는 중…");
+    L.status = "loading";
+    layerUpdateButtons();
+    await Promise.all(need.map(f => layerLoadFile(key, f)));
+    const failed = need.filter(f => L.files[f.id] && L.files[f.id].state === "error");
+    if (failed.length) nbToast(L.emoji + " " + L.label + " 일부 지역 데이터를 불러오지 못했습니다");
+    const ready = Object.values(L.files).filter(f => f.state === "ready" && f.rows);
+    L.status = ready.length ? "ready" : "error";
+    layerUpdateButtons();
+    if (ready.length) {
+      const n = ready.reduce((sum, f) => sum + f.rows.length, 0);
+      nbToast(L.emoji + " " + L.label + " " + n.toLocaleString() + "개소 불러오기 완료");
+      if (L.on) renderLayers();
+    }
+    return true;
+  } catch (err) {
+    L.status = "error";
+    layerUpdateButtons();
+    return false;
+  }
+}
+
 async function layerToggle(key) {
   const L = LAYER_DEFS[key];
   if (L.on) {
@@ -2088,49 +2203,11 @@ async function layerToggle(key) {
     return;
   }
   L.on = true;
+  Object.keys(L.files).forEach(id => { if (L.files[id].state === "error") delete L.files[id]; });
   layerUpdateButtons();
-  if (!L.rows) await layerLoad(key);
-  if (L.on && L.rows) renderLayers();
-}
-
-function layerLoad(key) {
-  const L = LAYER_DEFS[key];
-  if (L.rows) return Promise.resolve();
-  if (L.loading) return L.loading;
-  L.status = "loading";
-  layerUpdateButtons();
-  nbToast(L.emoji + " " + L.label + " 데이터 불러오는 중…");
-  L.loading = (async () => {
-    try {
-      const res = await fetch(L.url);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const raw = await res.json();
-      if (!Array.isArray(raw)) throw new Error("형식 오류");
-      const rows = [];
-      for (let i = 0; i < raw.length; i++) {
-        const r = raw[i];
-        if (!Array.isArray(r)) continue;
-        const lat = Number(r[1]), lng = Number(r[2]);
-        if (!isFinite(lat) || !isFinite(lng)) continue;
-        rows.push({
-          name: String(r[0] == null ? "" : r[0]), lat: lat, lng: lng,
-          date: String(r[3] == null ? "" : r[3]), addr: String(r[4] == null ? "" : r[4])
-        });
-      }
-      rows.sort((a, b) => (a.lat - b.lat) || (a.lng - b.lng));
-      L.rows = rows;
-      L.status = "ready";
-      nbToast(L.emoji + " " + L.label + " " + rows.length.toLocaleString() + "개소 불러오기 완료");
-    } catch (err) {
-      L.status = "error";
-      L.on = false;
-      nbToast(L.emoji + " " + L.label + " 데이터를 불러오지 못했습니다");
-    } finally {
-      L.loading = null;
-      layerUpdateButtons();
-    }
-  })();
-  return L.loading;
+  renderLayers();
+  await layerEnsureVisible(key);
+  if (L.on) renderLayers();
 }
 
 function layerCollectInView() {
@@ -2141,25 +2218,35 @@ function layerCollectInView() {
   const groups = new Map();
   const counts = {};
   let any = false;
+  let pending = false;
   LAYER_KEYS.forEach(k => {
     const L = LAYER_DEFS[k];
-    if (!L.on || !L.rows) return;
+    if (!L.on) return;
     any = true;
-    let count = 0;
-    const rows = L.rows;
-    for (let i = layerLowerBound(rows, south); i < rows.length; i++) {
-      const r = rows[i];
-      if (r.lat > north) break;
-      if (r.lng < west || r.lng > east) continue;
-      count++;
-      const gk = r.lat.toFixed(6) + "," + r.lng.toFixed(6);
-      let g = groups.get(gk);
-      if (!g) { g = { lat: r.lat, lng: r.lng, items: { tobacco: [], medicine: [] } }; groups.set(gk, g); }
-      g.items[k].push(r);
+    if (L.manifest) {
+      const missing = layerVisibleSidoFiles(L).some(f => !L.files[f.id] || L.files[f.id].state === "loading");
+      if (missing) pending = true;
+    } else {
+      pending = true;
     }
+    let count = 0;
+    Object.values(L.files).forEach(slot => {
+      const rows = slot.rows;
+      if (!rows) return;
+      for (let i = layerLowerBound(rows, south); i < rows.length; i++) {
+        const r = rows[i];
+        if (r.lat > north) break;
+        if (r.lng < west || r.lng > east) continue;
+        count++;
+        const gk = r.lat.toFixed(6) + "," + r.lng.toFixed(6);
+        let g = groups.get(gk);
+        if (!g) { g = { lat: r.lat, lng: r.lng, items: { tobacco: [], medicine: [] } }; groups.set(gk, g); }
+        g.items[k].push(r);
+      }
+    });
     counts[k] = count;
   });
-  return { groups: groups, counts: counts, any: any };
+  return { groups: groups, counts: counts, any: any, pending: pending };
 }
 
 function renderLayers() {
@@ -2202,6 +2289,7 @@ function renderLayers() {
     });
     let text = parts.join(" · ");
     if (capped) text += " · 화면 내 " + totalInView.toLocaleString() + "개소 중 " + LAYER_MAX_MARKERS + "곳 표시 (확대 시 전체 확인)";
+    else if (info.pending) text += " · 불러오는 중…";
     else if (totalInView === 0) text += " · 현재 화면에 없음";
     else text += " · 화면 내 " + totalInView.toLocaleString() + "개소 표시";
     statusEl.textContent = text;
@@ -2281,6 +2369,12 @@ function openLayerInfo(group, pinOverlay) {
     head.appendChild(chip);
     head.appendChild(cnt);
     sec.appendChild(head);
+    if (L.note) {
+      const srcEl = document.createElement("div");
+      srcEl.className = "ly-sec-src";
+      srcEl.textContent = L.note;
+      sec.appendChild(srcEl);
+    }
     items.forEach(it => {
       const itemEl = document.createElement("div");
       itemEl.className = "ly-item";
@@ -2301,6 +2395,15 @@ function openLayerInfo(group, pinOverlay) {
       dateVal.textContent = it.date || "-";
       dateEl.appendChild(dateVal);
       itemEl.appendChild(dateEl);
+      if (it.updatedAt) {
+        const updEl = document.createElement("div");
+        updEl.className = "ly-item-updated";
+        updEl.textContent = "🗓 데이터 갱신일 ";
+        const updVal = document.createElement("b");
+        updVal.textContent = it.updatedAt;
+        updEl.appendChild(updVal);
+        itemEl.appendChild(updEl);
+      }
       const acts = document.createElement("div");
       acts.className = "ly-item-acts";
       if (!isSharedView) {
@@ -2342,13 +2445,11 @@ function openLayerInfo(group, pinOverlay) {
     if (stack && !stack.classList.contains("hidden")) {
       topInset = Math.max(10, stack.getBoundingClientRect().bottom - mapRect.top + 8);
     }
-    // 팝업이 화면 위·아래 어디에 더 잘 들어가는지 보고 뒤집고, 들어가는 높이만큼만 스크롤 영역을 쓴다.
     const spaceAbove = cp.y - topInset - 34;
     const spaceBelow = H - cp.y - 26;
     below = spaceBelow > spaceAbove;
     const avail = below ? spaceBelow : spaceAbove;
     scroll.style.maxHeight = Math.max(120, Math.min(300, avail)) + "px";
-    // 좌우 끝에 붙은 마커는 팝업이 화면 밖으로 나가지 않게 안쪽으로 펼친다.
     const half = 140;
     if (W > 0 && cp.x < half) {
       xAnchor = 0;
@@ -2411,6 +2512,7 @@ if (map) {
     requestAnimationFrame(() => {
       layerRenderQueued = false;
       renderLayers();
+      LAYER_KEYS.forEach(k => { if (LAYER_DEFS[k].on) layerEnsureVisible(k); });
     });
   });
 }
